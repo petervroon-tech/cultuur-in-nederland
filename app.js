@@ -110,6 +110,7 @@ function getRows() {
         info: info || '',
         prijs: m.prijs || '',
         foto: m.foto || '',
+        fotoCredit: m.fotoCredit || inst,
         st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
       };
     });
@@ -118,21 +119,27 @@ function getRows() {
     ? (liveApeldoorn?.events || [])
     : (liveConcerts?.events || []);
   const vPhotos = window.CULTUUR_DATA.venuePhotos || {};
+  const vCredits = window.CULTUUR_DATA.venuePhotoCredits || {};
 
-  return sourceArr.map(([titel, inst, city, d, url, src, info, prijs, foto]) => ({
-    inst,
-    city,
-    titel,
-    s: d,
-    e: d,
-    url: url || '',
-    src: SRC_LABEL[src] || src,
-    srcKey: src,
-    info: info || '',
-    prijs: prijs || '',
-    foto: foto || vPhotos[inst] || '',
-    st: d < TODAY ? 'verleden' : (d === TODAY ? 'lopend' : 'komend'),
-  }));
+  return sourceArr.map(([titel, inst, city, d, url, src, info, prijs, foto]) => {
+    const resolvedFoto = foto || vPhotos[inst] || '';
+    const resolvedCredit = foto ? (SRC_LABEL[src] || inst) : (vCredits[inst] || '');
+    return {
+      inst,
+      city,
+      titel,
+      s: d,
+      e: d,
+      url: url || '',
+      src: SRC_LABEL[src] || src,
+      srcKey: src,
+      info: info || '',
+      prijs: prijs || '',
+      foto: resolvedFoto,
+      fotoCredit: resolvedCredit,
+      st: d < TODAY ? 'verleden' : (d === TODAY ? 'lopend' : 'komend'),
+    };
+  });
 }
 
 function renderYearMenu(allRows) {
@@ -165,10 +172,27 @@ async function fetchWikiSummary(query) {
     if (!r.ok) { wikiCache.set(clean, null); return null; }
     const d = await r.json();
     if (d.type === 'disambiguation' || !d.extract) { wikiCache.set(clean, null); return null; }
+    const imgUrl = d.thumbnail?.source || d.originalimage?.source || '';
+    let imgCredit = imgUrl ? 'Wikimedia Commons / Wikipedia' : '';
+    const rawFile = d.originalimage?.source?.split('/').pop() || '';
+    if (rawFile) {
+      try {
+        const cr = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&origin=*&prop=imageinfo&iiprop=extmetadata&format=json&titles=File:${encodeURIComponent(decodeURIComponent(rawFile))}`);
+        if (cr.ok) {
+          const cd = await cr.json();
+          const pg = Object.values(cd.query?.pages || {})[0];
+          const meta = pg?.imageinfo?.[0]?.extmetadata;
+          const artist = meta?.Artist?.value?.replace(/<[^>]+>/g, '').trim();
+          const lic = meta?.LicenseShortName?.value || '';
+          if (artist) imgCredit = lic ? `${artist} (${lic})` : artist;
+        }
+      } catch (e) {}
+    }
     const res = {
       title: d.title,
       extract: d.extract,
-      img: d.thumbnail?.source || d.originalimage?.source || '',
+      img: imgUrl,
+      imgCredit,
       url: d.content_urls?.desktop?.page || '',
     };
     wikiCache.set(clean, res);
@@ -191,6 +215,7 @@ async function hydrateMissingCardMedia() {
     const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
     if (wiki?.img) {
       r.foto = wiki.img;
+      r.fotoCredit = wiki.imgCredit || 'Wikimedia Commons / Wikipedia';
       const media = card.querySelector('.card-media');
       if (media) {
         const old = media.querySelector('.card-media-emoji');
@@ -200,6 +225,12 @@ async function hydrateMissingCardMedia() {
           img.alt = r.titel;
           img.loading = 'lazy';
           old.replaceWith(img);
+        }
+        if (!media.querySelector('.photo-credit')) {
+          const cr = document.createElement('div');
+          cr.className = 'photo-credit';
+          cr.textContent = `📸 ${r.fotoCredit}`;
+          media.appendChild(cr);
         }
       }
     }
@@ -225,9 +256,10 @@ async function openDetail(idx) {
 
   const renderBody = (wiki) => {
     const photo = r.foto || wiki?.img || '';
+    const credit = r.foto ? (r.fotoCredit || r.src) : (wiki?.imgCredit || '');
     const parts = [];
     if (photo) {
-      parts.push(`<div class="info-hero-wrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" /></div>`);
+      parts.push(`<div class="info-hero-wrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />${credit ? `<div class="info-hero-credit">📸 Fotograaf / maker: ${esc(credit)}</div>` : ''}</div>`);
     }
     parts.push(`<div class="info-tiles">
       <div class="info-tile teal"><div class="info-tile-lbl">📅 Periode</div><div class="info-tile-val">${esc(per)}</div></div>
@@ -333,6 +365,7 @@ function render() {
     const vFact = window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
     const infoText = r.info || vFact || `Programma bij ${r.inst}${r.city ? ' in ' + r.city : ''}. Tik voor foto's, video's & weetjes.`;
     const desc = `<p class="item-desc">${esc(infoText)}</p>`;
+    const creditHtml = r.foto && r.fotoCredit ? `<div class="photo-credit">📸 ${esc(r.fotoCredit)}</div>` : '';
     html += `<article class="item" data-idx="${idx}">
       <div class="card-media ${grad}">
         ${mediaInner}
@@ -341,6 +374,7 @@ function render() {
           <span class="st ${r.st}">${stLbl}</span>
           ${price}
         </div>
+        ${creditHtml}
       </div>
       <div class="card-body">
         <h3>${esc(r.titel)}</h3>

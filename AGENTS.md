@@ -94,3 +94,7 @@ Elk project bevat standaard een `build.py` compiler en een `version.json` metada
 
 ## 7. Workspace Zichtbaarheid & Symlinks
 Nieuwe projecten worden aangemaakt in `/Users/petervroon/.gemini/antigravity/scratch/<app>` en direct voorzien van een symlink in `/Users/petervroon/<app>`. Daarnaast wordt de app geregistreerd in het projectenoverzicht zodat de gebruiker altijd direct weet waar het project staat.
+
+## 8. Bronvermelding Foto's & Video's (Fotograaf / Videomaker)
+- **Altijd naamsvermelding:** Toon bij elke getoonde foto of video zichtbaar de naam van de fotograaf, kunstenaar of videomaker (en licentie indien van toepassing), zowel op kaarten als in detailpagina's.
+- **Nooit verzinnen:** Als een externe event-feed geen individuele fotograaf opgeeft, vermeld dan eerlijk de officiële bron/instelling (bijv. `Foto via <podium/organisatie>`).
