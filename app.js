@@ -30,6 +30,51 @@ function hiResUrl(url) {
   return url.replace(/\/thumb\/(.+?)\/(\d+)px-([^/?]+)/, '/thumb/$1/1280px-$3');
 }
 
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeUniqueArtwork(r) {
+  const seed = hashStr(`${r.titel}|${r.inst}|${r.s}`);
+  const palettes = [
+    ['#0f172a', '#d97706', '#fbbf24'],
+    ['#1e1b4b', '#7c3aed', '#ec4899'],
+    ['#064e3b', '#059669', '#38bdf8'],
+    ['#3b0764', '#db2777', '#fb923c'],
+    ['#0c4a6e', '#0284c7', '#2dd4bf'],
+    ['#451a03', '#b45309', '#fde047'],
+    ['#172554', '#2563eb', '#a78bfa'],
+    ['#4c0519', '#e11d48', '#fda4af'],
+  ];
+  const [bg, c1, c2] = palettes[seed % palettes.length];
+  const cx1 = 40 + (seed % 240);
+  const cy1 = 20 + ((seed >> 4) % 120);
+  const cx2 = 120 + ((seed >> 8) % 220);
+  const cy2 = 30 + ((seed >> 12) % 110);
+  const rot = (seed % 60) - 30;
+  const initials = (r.titel || r.inst || 'NL').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'NL';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="g${seed}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${bg}"/>
+        <stop offset="60%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="200" fill="url(#g${seed})"/>
+    <circle cx="${cx1}" cy="${cy1}" r="${55 + (seed % 45)}" fill="${c2}" fill-opacity="0.24"/>
+    <circle cx="${cx2}" cy="${cy2}" r="${40 + ((seed >> 3) % 50)}" fill="#ffffff" fill-opacity="0.12"/>
+    <rect x="${60 + (seed % 140)}" y="${25 + ((seed >> 5) % 60)}" width="130" height="130" rx="28" transform="rotate(${rot} 200 100)" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
+    <text x="200" y="114" text-anchor="middle" font-family="Georgia,serif" font-size="56" font-weight="700" fill="#ffffff" fill-opacity="0.26">${initials}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 function openLightbox(src, title, credit) {
   if (!src) return;
   const lb = document.getElementById('photoLightbox');
@@ -220,35 +265,37 @@ async function fetchWikiSummary(query) {
   }
 }
 
+const usedPhotos = new Set();
+
 async function hydrateMissingCardMedia() {
   const cards = document.querySelectorAll('#list article.item[data-idx]');
   let count = 0;
   for (const card of cards) {
     const idx = Number(card.dataset.idx);
     const r = currentShown[idx];
-    if (!r || r.foto) continue;
+    if (!r || !r.isArtwork) continue;
     if (count >= 16) break;
     count++;
     const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
-    if (wiki?.img) {
+    if (wiki?.img && !usedPhotos.has(wiki.img)) {
+      usedPhotos.add(wiki.img);
       r.foto = wiki.img;
+      r.isArtwork = false;
       r.fotoCredit = wiki.imgCredit || 'Wikimedia Commons / Wikipedia';
       const media = card.querySelector('.card-media');
       if (media) {
-        const old = media.querySelector('.card-media-emoji');
-        if (old) {
-          const img = document.createElement('img');
-          img.src = wiki.img;
-          img.alt = r.titel;
-          img.loading = 'lazy';
-          old.replaceWith(img);
+        const imgEl = media.querySelector('img');
+        if (imgEl) {
+          imgEl.src = wiki.img;
+          imgEl.alt = r.titel;
         }
-        if (!media.querySelector('.photo-credit')) {
-          const cr = document.createElement('div');
+        let cr = media.querySelector('.photo-credit');
+        if (!cr) {
+          cr = document.createElement('div');
           cr.className = 'photo-credit';
-          cr.textContent = `📸 ${r.fotoCredit}`;
           media.appendChild(cr);
         }
+        cr.textContent = `📸 ${r.fotoCredit}`;
       }
     }
   }
@@ -365,6 +412,7 @@ function render() {
   currentShown = rows.slice(0, limit);
   document.getElementById('count').textContent = `${total.toLocaleString('nl-NL')} ${sector === 'musea' ? 'musea' : 'items'}${total > currentShown.length ? ` (toont eerste ${currentShown.length})` : ''}`;
 
+  usedPhotos.clear();
   let last = '', html = '';
   currentShown.forEach((r, idx) => {
     if (sector !== 'musea') {
@@ -377,10 +425,17 @@ function render() {
       : (r.city ? `${esc(r.inst)} · ${esc(r.city)}` : esc(r.inst));
     const isFilm = r.srcKey === 'gigantfilm';
     const grad = isFilm ? 'g-film' : (sector === 'musea' ? 'g-musea' : (sector === 'apeldoorn' ? 'g-apeldoorn' : 'g-muziek'));
-    const emoji = isFilm ? '🎬' : (sector === 'musea' ? '🏛️' : (sector === 'apeldoorn' ? '🎭' : '🎵'));
-    const mediaInner = r.foto
-      ? `<img src="${esc(r.foto)}" alt="${esc(r.titel)}" loading="lazy" />`
-      : `<span class="card-media-emoji">${emoji}</span>`;
+
+    // Garandeer dat elke foto maar 1 keer voorkomt; maak anders een uniek eigen beeld
+    if (r.foto && !usedPhotos.has(r.foto)) {
+      usedPhotos.add(r.foto);
+      r.isArtwork = false;
+    } else {
+      r.foto = makeUniqueArtwork(r);
+      r.isArtwork = true;
+      r.fotoCredit = 'Eigen beeld · Cultuur in Nederland';
+    }
+    const mediaInner = `<img src="${r.foto}" alt="${esc(r.titel)}" loading="lazy" />`;
     const stLbl = r.st === 'lopend' && isLiveTab ? 'vandaag' : r.st;
     const price = r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '';
     const vFact = window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
