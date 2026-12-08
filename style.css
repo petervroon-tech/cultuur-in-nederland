@@ -392,3 +392,12 @@ body[data-sector="apeldoorn"] .tab.active { background: linear-gradient(135deg, 
   font-size: 1.2rem; font-weight: 700; color: #fbbf24;
   border-bottom: 1px solid rgba(251, 191, 36, .25); padding-bottom: 4px; margin: 16px 0 4px;
 }
+
+.btn-past {
+  padding: 7px 14px; font-size: .82rem; font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, .45); color: #e2e8f0;
+  background: rgba(148, 163, 184, .12);
+}
+.btn-past.on {
+  border-color: var(--cyan); color: #090e1a; background: var(--cyan);
+}

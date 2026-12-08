@@ -16,7 +16,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 let sector = 'musea';
 let yearF = 'alle';
-let statusF = 'heden_komend'; // Toon standaard heden en toekomst in alle sectoren
+let showPast = false; // Standaard ALLEEN heden en toekomst; verleden onder 1 knop
 let cityF = 'alle';
 let q = '';
 let limit = 80;
@@ -139,18 +139,17 @@ function renderYearMenu(allRows) {
   const btn = document.getElementById('btnYear');
   const menu = document.getElementById('yearMenu');
   const years = [...new Set(allRows.map(r => r.s.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
-  if (!years.includes(CURRENT_YEAR)) years.unshift(CURRENT_YEAR);
 
   btn.textContent = yearF === 'alle'
-    ? (statusF === 'heden_komend' ? '📅 Heden & Toekomst ▾' : '📅 Alle jaren ▾')
-    : `📅 ${yearF}${yearF === CURRENT_YEAR ? ' (Lopend)' : ''} ▾`;
+    ? (showPast ? '📅 Alle voorgaande jaren ▾' : '📅 Heden & Toekomst ▾')
+    : `📅 ${yearF} ▾`;
 
   const opts = [
+    { v: 'alle', lbl: showPast ? 'Alle voorgaande jaren' : 'Heden & Toekomst (alle)' },
     ...years.map(y => ({
       v: y,
-      lbl: y === CURRENT_YEAR ? `${y} — Lopend jaar` : (y < CURRENT_YEAR ? `${y} (voorgaand)` : `${y} (komend)`),
+      lbl: y === CURRENT_YEAR ? `${y} — Lopend jaar` : y,
     })),
-    { v: 'alle', lbl: 'Alle jaren' },
   ];
   menu.innerHTML = opts.map(o => `<button type="button" class="year-opt ${o.v === yearF ? 'on' : ''}" data-y="${o.v}">${o.lbl}</button>`).join('');
 }
@@ -267,29 +266,17 @@ function render() {
   if (isLiveTab) updateLiveBanner(false);
 
   const sf = document.getElementById('statusFilters');
-  const opts = [
-    ['heden_komend', 'Heden & Komend'],
-    ['lopend', isLiveTab ? 'Vandaag' : 'Lopend'],
-    ['komend', 'Toekomend'],
-    ['verleden', 'Verleden'],
-    ['alle', 'Alles'],
-  ];
-  sf.innerHTML = opts.map(([k, lbl]) => `<button type="button" class="chip ${k === statusF ? 'on' : ''}" data-st="${k}">${lbl}</button>`).join('');
+  sf.innerHTML = `<button type="button" id="btnPastToggle" class="chip btn-past ${showPast ? 'on' : ''}">${showPast ? '✨ Terug naar Heden & Toekomst' : '🕰️ Verleden (Archief)'}</button>`;
 
-  const allRows = getRows();
+  const allRows = getRows().filter(r => (showPast ? r.st === 'verleden' : (r.st === 'lopend' || r.st === 'komend')));
   renderYearMenu(allRows);
 
   let rows = allRows;
   if (yearF !== 'alle') rows = rows.filter(r => r.s.slice(0, 4) === yearF || (r.e && r.e.slice(0, 4) === yearF));
-  if (statusF === 'heden_komend') {
-    rows = rows.filter(r => r.st === 'lopend' || r.st === 'komend');
-  } else if (statusF !== 'alle') {
-    rows = rows.filter(r => r.st === statusF);
-  }
   if (sector === 'muziek' && cityF !== 'alle') rows = rows.filter(r => r.city === cityF);
   if (q) rows = rows.filter(r => `${r.titel} ${r.inst} ${r.city} ${r.info}`.toLowerCase().includes(q));
 
-  rows.sort((a, b) => (statusF === 'verleden' ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s)));
+  rows.sort((a, b) => (showPast ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s)));
 
   const total = rows.length;
   currentShown = rows.slice(0, limit);
@@ -344,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tabs').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (!b) return;
     sector = b.dataset.sector;
+    yearF = 'alle';
     limit = 80;
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
     render();
@@ -359,7 +347,6 @@ document.addEventListener('DOMContentLoaded', () => {
   yearMenu.addEventListener('click', e => {
     const b = e.target.closest('.year-opt'); if (!b) return;
     yearF = b.dataset.y;
-    if (yearF !== 'alle' && yearF < CURRENT_YEAR) statusF = 'alle';
     limit = 80;
     yearMenu.classList.add('hidden');
     btnYear.setAttribute('aria-expanded', 'false');
@@ -368,8 +355,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', () => yearMenu.classList.add('hidden'));
 
   document.getElementById('statusFilters').addEventListener('click', e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    statusF = b.dataset.st; limit = 80; render();
+    if (!e.target.closest('#btnPastToggle')) return;
+    showPast = !showPast;
+    yearF = 'alle';
+    limit = 80;
+    render();
   });
 
   document.getElementById('citySelect').addEventListener('change', e => {
