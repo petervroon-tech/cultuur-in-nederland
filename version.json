@@ -1,0 +1,12 @@
+{
+  "app_name": "Cultuur in Nederland",
+  "version": "1.0.0",
+  "build": 1,
+  "timestamp": "2026-12-08T15:22:45.506010+00:00",
+  "git_hash": "9ef85bd",
+  "features": [
+    "🚀 Eerste officiële release met 2-stage GitHub Actions Pages CI/CD",
+    "📱 Mobile-First KISS responsive interface",
+    "🎙️ 100% Echte audio standaard"
+  ]
+}
