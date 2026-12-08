@@ -33,11 +33,22 @@
       <button class="tab active" data-sector="musea" type="button">🏛️ Musea</button>
       <button class="tab" data-sector="muziek" type="button">🎵 Muziek &amp; concerten</button>
     </nav>
+    <div id="liveBar" class="live-bar hidden">
+      <span id="liveInfo" class="live-info">Live agenda laden…</span>
+      <button id="btnSyncLive" class="btn-pill" type="button">🔄 Live verversen</button>
+    </div>
+    <div class="filters" id="statusFilters"></div>
     <div class="filters" id="filters"></div>
-    <input id="q" class="search" type="search" placeholder="Zoek op titel of instelling…" />
+    <div class="search-row">
+      <input id="q" class="search" type="search" placeholder="Zoek op artiest, titel, podium (bv. GIGANT, Bluescafe) of stad…" />
+      <select id="citySelect" class="city-select hidden" aria-label="Filter op stad">
+        <option value="alle">Alle steden</option>
+      </select>
+    </div>
     <p id="count" class="count"></p>
     <div id="list" class="list"></div>
-    <p class="note">Selectie van grote instellingen, geen volledige dekking. ✓ = bevestigd via bron, ≈ = indicatief: controleer op de website van de instelling.</p>
+    <button id="btnMore" class="btn-more hidden" type="button">Toon meer</button>
+    <p class="note">Musea: selectie van grote instellingen (✓ = bevestigd via bron, ≈ = indicatief). Muziek &amp; concerten: live gesynchroniseerd via The List Access (1.000+ grote en kleine podia), Bluescafe Apeldoorn en Podiuminfo RSS.</p>
   </main>
 
   <!-- Help & Info Modal (AGENTS.md §2) -->

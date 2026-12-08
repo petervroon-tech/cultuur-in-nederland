@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""
+Synchroniseert live concertdata uit heel Nederland (grote én kleine podia) naar concerts.json.
+Bronnen:
+  1. The List Access (thelistaccess.nl/entity-map.json) — 1.000+ Nederlandse podia (o.a. GIGANT, Paradiso, 013, Ziggo Dome)
+  2. Bluescafe Apeldoorn (bluescafe.nl/wp-json/tribe/events/v1/events) — directe podium-API
+  3. Podiuminfo Concert RSS (festivalinfo.nl/rss/PodiuminfoConcertRSS.xml) — actuele concertagenda
+"""
+import os
+import re
+import json
+import html
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_PATH = os.path.join(BASE_DIR, "concerts.json")
+
+HEADERS = {"User-Agent": "CultuurInNederland/1.0 (+https://petervroon-tech.github.io/cultuur-in-nederland/)"}
+
+
+def fetch_json(url: str, timeout: int = 60):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_text(url: str, timeout: int = 30) -> str:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+
+def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
+    if local_cache and os.path.exists(local_cache):
+        with open(local_cache, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    else:
+        data = fetch_json("https://thelistaccess.nl/entity-map.json", timeout=90)
+
+    nodes = {n["id"]: n for n in data.get("nodes", [])}
+    ev_venue = {}
+    ev_city = {}
+    ven_city = {}
+    for e in data.get("edges", []):
+        rel = e.get("relation")
+        fr = e.get("from")
+        to = e.get("to")
+        if rel == "atVenue" and fr not in ev_venue:
+            ev_venue[fr] = to
+        elif rel == "inCity" and fr not in ev_city:
+            ev_city[fr] = to
+        elif rel == "locatedIn" and fr not in ven_city:
+            ven_city[fr] = to
+
+    rows = []
+    for nid, n in nodes.items():
+        if n.get("type") != "Event":
+            continue
+        date_str = (n.get("date") or "")[:10]
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+            continue
+        title = (n.get("name") or "").strip()
+        if not title:
+            continue
+        vid = ev_venue.get(nid, "")
+        vnode = nodes.get(vid, {})
+        venue = (vnode.get("name") or "Onbekend podium").strip()
+        cid = ev_city.get(nid) or ven_city.get(vid, "")
+        city = (nodes.get(cid, {}).get("name") or "").strip()
+        url = n.get("sourceUrl") or n.get("url") or ""
+        rows.append([title, venue, city, date_str, url, "thelist"])
+
+    return rows, data.get("observedAt", "")
+
+
+def load_bluescafe() -> list:
+    rows = []
+    page = 1
+    while page <= 10:
+        url = f"https://bluescafe.nl/wp-json/tribe/events/v1/events?per_page=50&page={page}"
+        d = fetch_json(url, timeout=20)
+        events = d.get("events", [])
+        if not events:
+            break
+        for ev in events:
+            title = html.unescape((ev.get("title") or "").strip())
+            date_str = (ev.get("start_date") or "")[:10]
+            ev_url = ev.get("url") or "https://bluescafe.nl/agenda/"
+            if title and re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+                rows.append([title, "Bluescafe", "Apeldoorn", date_str, ev_url, "bluescafe"])
+        if page >= int(d.get("total_pages", 1)):
+            break
+        page += 1
+    return rows
+
+
+def load_podiuminfo_rss() -> list:
+    rows = []
+    xml_txt = fetch_text("https://www.festivalinfo.nl/rss/PodiuminfoConcertRSS.xml", timeout=20)
+    root = ET.fromstring(xml_txt)
+    cur_year = datetime.now(timezone.utc).year
+    cur_month = datetime.now(timezone.utc).month
+    for item in root.findall("./channel/item"):
+        raw_title = (item.findtext("title") or "").strip()
+        link = (item.findtext("link") or "").strip()
+        # Format: "08/12 : Artist - Venue, City"
+        m = re.match(r"^(\d{2})/(\d{2})\s*:\s*(.+?)\s*-\s*([^,-]+?),\s*([^,]+)$", raw_title)
+        if not m:
+            continue
+        dd, mm, title, venue, city = m.groups()
+        yr = cur_year + (1 if int(mm) < cur_month - 1 else 0)
+        date_str = f"{yr}-{mm}-{dd}"
+        rows.append([title.strip(), venue.strip(), city.strip(), date_str, link, "podiuminfo"])
+    return rows
+
+
+def main():
+    all_rows = []
+    sources_info = {}
+
+    local_cache = "/tmp/entity-map.json" if os.path.exists("/tmp/entity-map.json") else ""
+    try:
+        tl_rows, obs = load_thelistaccess(local_cache=local_cache)
+        all_rows.extend(tl_rows)
+        sources_info["thelistaccess"] = {"count": len(tl_rows), "observedAt": obs}
+        print(f"✓ The List Access: {len(tl_rows)} events")
+    except Exception as e:
+        print(f"⚠ The List Access fout: {e}")
+
+    try:
+        bc_rows = load_bluescafe()
+        all_rows.extend(bc_rows)
+        sources_info["bluescafe"] = {"count": len(bc_rows)}
+        print(f"✓ Bluescafe Apeldoorn: {len(bc_rows)} events")
+    except Exception as e:
+        print(f"⚠ Bluescafe fout: {e}")
+
+    try:
+        pi_rows = load_podiuminfo_rss()
+        all_rows.extend(pi_rows)
+        sources_info["podiuminfo"] = {"count": len(pi_rows)}
+        print(f"✓ Podiuminfo RSS: {len(pi_rows)} events")
+    except Exception as e:
+        print(f"⚠ Podiuminfo fout: {e}")
+
+    # Dedupliceer op (genormaliseerde titel, datum, podium)
+    seen = set()
+    deduped = []
+    for r in all_rows:
+        key = (r[0].lower()[:40], r[3], r[1].lower()[:20])
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(r)
+
+    deduped.sort(key=lambda r: (r[3], r[2], r[1], r[0]))
+    venues = {r[1] for r in deduped if r[1]}
+    cities = {r[2] for r in deduped if r[2]}
+
+    out = {
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "events_count": len(deduped),
+        "venues_count": len(venues),
+        "cities_count": len(cities),
+        "sources": sources_info,
+        "events": deduped,
+    }
+    with open(OUT_PATH, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    size_kb = os.path.getsize(OUT_PATH) / 1024
+    print(f"✅ {OUT_PATH}: {len(deduped)} events, {len(venues)} podia, {len(cities)} steden ({size_kb:.1f} KB)")
+
+
+if __name__ == "__main__":
+    main()
