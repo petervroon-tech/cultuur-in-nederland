@@ -33,6 +33,7 @@ const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const SRC_LABEL = {
   thelist: 'The List',
   bluescafe: 'Bluescafe API',
+  gigant: 'GIGANT',
   podiuminfo: 'Podiuminfo RSS',
   uitinapeldoorn: 'Uit in Apeldoorn',
 };
