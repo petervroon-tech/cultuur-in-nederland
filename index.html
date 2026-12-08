@@ -26,13 +26,18 @@
         <h2>Cultuur in Nederland</h2>
         <span class="pill-tag green">✓ Altijd Actueel</span>
       </div>
-      <p>Zelfstandige mobiel-eerst webapp volgens alle Peter Vroon architectuur- en designstandaarden (donkere glassmorphism, 2-stage GitHub Pages CI/CD en realtime versiebeheer).</p>
-      <div class="quick-pills">
-        <span class="pill-tag cyan">🏛️ Musea &amp; Erfgoed</span>
-        <span class="pill-tag cyan">🎭 Podia &amp; Festivals</span>
-        <span class="pill-tag cyan">🗺️ Provincies</span>
-      </div>
+      <p>Tentoonstellingen en concerten per sector: 5 jaar terug tot 3 jaar vooruit.</p>
     </section>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-sector="musea" type="button">🏛️ Musea</button>
+      <button class="tab" data-sector="muziek" type="button">🎵 Muziek &amp; concerten</button>
+    </nav>
+    <div class="filters" id="filters"></div>
+    <input id="q" class="search" type="search" placeholder="Zoek op titel of instelling…" />
+    <p id="count" class="count"></p>
+    <div id="list" class="list"></div>
+    <p class="note">Selectie van grote instellingen, geen volledige dekking. ✓ = bevestigd via bron, ≈ = indicatief: controleer op de website van de instelling.</p>
   </main>
 
   <!-- Help & Info Modal (AGENTS.md §2) -->
@@ -54,6 +59,7 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js"></script>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
