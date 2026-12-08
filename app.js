@@ -69,23 +69,20 @@ async function updateLiveBanner(checkUpstream = false) {
   if (!info) return;
   let msg = '';
   if (sector === 'apeldoorn' && liveApeldoorn) {
-    const dt = liveApeldoorn.updated_at ? new Date(liveApeldoorn.updated_at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    msg = `<strong>● Live Apeldoorn</strong> · ${liveApeldoorn.events_count} cultuuritems · ${liveApeldoorn.venues_count} locaties (Uit in Apeldoorn, Bluescafe, GIGANT · ${dt})`;
+    msg = `<strong>✨ Apeldoorn Actueel</strong> · ${liveApeldoorn.events_count} cultuur, muziek &amp; films op ${liveApeldoorn.venues_count} plekken`;
   } else if (liveConcerts) {
-    const dt = liveConcerts.updated_at ? new Date(liveConcerts.updated_at).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    msg = `<strong>● Live NL</strong> · ${liveConcerts.events_count.toLocaleString('nl-NL')} concerten · ${liveConcerts.venues_count.toLocaleString('nl-NL')} podia · ${liveConcerts.cities_count} steden (${dt})`;
+    msg = `<strong>✨ Vandaag bijgewerkt</strong> · ${liveConcerts.events_count.toLocaleString('nl-NL')} concerten in ${liveConcerts.cities_count} steden`;
   }
   if (checkUpstream) {
     try {
       const up = await fetch(`https://thelistaccess.nl/api/entity-map?t=${Date.now()}`, { cache: 'no-store' });
       if (up.ok) {
         const upData = await up.json();
-        const upDt = upData.observedAt ? new Date(upData.observedAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-        msg += ` · Bron live (${upData.counts?.upcomingEvents || ''} komend, ${upDt})`;
+        msg += ` · Bron actief (${upData.counts?.upcomingEvents || ''} komend)`;
       }
     } catch (e) {}
   }
-  info.innerHTML = msg || 'Live data laden…';
+  info.innerHTML = msg || 'Cultuuroverzicht laden…';
 }
 
 function populateCities() {
@@ -108,10 +105,11 @@ function getRows() {
         s,
         e,
         url: m.url || '',
-        src: z === 'b' ? '✓ Bevestigd' : '≈ Indicatief',
+        src: z === 'b' ? 'Bevestigd' : 'Verwacht',
+        srcKey: 'musea',
         info: info || '',
         prijs: m.prijs || '',
-        foto: '',
+        foto: m.foto || '',
         st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
       };
     });
@@ -119,6 +117,7 @@ function getRows() {
   const sourceArr = sector === 'apeldoorn'
     ? (liveApeldoorn?.events || [])
     : (liveConcerts?.events || []);
+  const vPhotos = window.CULTUUR_DATA.venuePhotos || {};
 
   return sourceArr.map(([titel, inst, city, d, url, src, info, prijs, foto]) => ({
     inst,
@@ -128,9 +127,10 @@ function getRows() {
     e: d,
     url: url || '',
     src: SRC_LABEL[src] || src,
+    srcKey: src,
     info: info || '',
     prijs: prijs || '',
-    foto: foto || '',
+    foto: foto || vPhotos[inst] || '',
     st: d < TODAY ? 'verleden' : (d === TODAY ? 'lopend' : 'komend'),
   }));
 }
@@ -228,6 +228,7 @@ async function openDetail(idx) {
 }
 
 function render() {
+  document.body.dataset.sector = sector;
   const isLiveTab = sector === 'muziek' || sector === 'apeldoorn';
   document.getElementById('liveBar').classList.toggle('hidden', !isLiveTab);
   document.getElementById('citySelect').classList.toggle('hidden', sector !== 'muziek');
@@ -258,10 +259,34 @@ function render() {
     if (y !== last) { html += `<div class="yr">${y}</div>`; last = y; }
     const per = r.s === r.e ? fmt(r.s) : `${fmt(r.s)} – ${fmt(r.e)}`;
     const loc = r.city ? `${esc(r.inst)} · ${esc(r.city)}` : esc(r.inst);
-    const thumb = r.foto ? `<img class="item-thumb" src="${esc(r.foto)}" alt="" loading="lazy" />` : '';
-    const desc = r.info ? `<p class="item-desc">${esc(r.info)}</p>` : '';
+    const isFilm = r.srcKey === 'gigantfilm';
+    const grad = isFilm ? 'g-film' : (sector === 'musea' ? 'g-musea' : (sector === 'apeldoorn' ? 'g-apeldoorn' : 'g-muziek'));
+    const emoji = isFilm ? '🎬' : (sector === 'musea' ? '🏛️' : (sector === 'apeldoorn' ? '🎭' : '🎵'));
+    const mediaInner = r.foto
+      ? `<img src="${esc(r.foto)}" alt="${esc(r.titel)}" loading="lazy" />`
+      : `<span class="card-media-emoji">${emoji}</span>`;
+    const stLbl = r.st === 'lopend' && isLiveTab ? 'vandaag' : r.st;
     const price = r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '';
-    html += `<div class="item" data-idx="${idx}"><div class="item-row">${thumb}<div class="item-main"><h3>${esc(r.titel)}</h3>${desc}<div class="meta"><span>${loc}</span><span>${per}</span><span class="st ${r.st}">${r.st === 'lopend' && isLiveTab ? 'vandaag' : r.st}</span>${price}<button type="button" class="btn-info-sm" data-idx="${idx}">ℹ️ Meer info</button></div></div></div></div>`;
+    const desc = r.info ? `<p class="item-desc">${esc(r.info)}</p>` : '';
+    html += `<article class="item" data-idx="${idx}">
+      <div class="card-media ${grad}">
+        ${mediaInner}
+        <div class="card-media-overlay"></div>
+        <div class="card-badges-top">
+          <span class="st ${r.st}">${stLbl}</span>
+          ${price}
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>${esc(r.titel)}</h3>
+        ${desc}
+        <div class="meta"><span>📍 ${loc}</span><span>📅 ${per}</span></div>
+        <div class="card-footer">
+          <span class="src-badge">${esc(r.src)}</span>
+          <button type="button" class="btn-info-sm" data-idx="${idx}">Ontdek meer →</button>
+        </div>
+      </div>
+    </article>`;
   });
   document.getElementById('list').innerHTML = html || '<p class="count">Geen items voor dit jaar/filter. Tik op de jaarknop (📅) om een ander jaar te kiezen.</p>';
   document.getElementById('btnMore').classList.toggle('hidden', currentShown.length >= total);
