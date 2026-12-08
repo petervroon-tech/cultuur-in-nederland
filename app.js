@@ -35,6 +35,7 @@ const SRC_LABEL = {
   bluescafe: 'Bluescafe API',
   grotekerk: 'Grote Kerk API',
   gigant: 'GIGANT',
+  gigantfilm: '🎬 GIGANT Film',
   flierefluiter: 'De Flierefluiter',
   puik: 'Puik Bieren',
   kroeg: 'Apeldoorn Kroegen',
@@ -154,7 +155,27 @@ function renderYearMenu(allRows) {
   menu.innerHTML = opts.map(o => `<button type="button" class="year-opt ${o.v === yearF ? 'on' : ''}" data-y="${o.v}">${o.lbl}</button>`).join('');
 }
 
-function openDetail(idx) {
+async function fetchWikiSummary(query) {
+  if (!query) return null;
+  const clean = query.replace(/\(.*?\)|[–—].*$/g, '').trim();
+  if (!clean || clean.length < 3) return null;
+  try {
+    const r = await fetch(`https://nl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (d.type === 'disambiguation' || !d.extract) return null;
+    return {
+      title: d.title,
+      extract: d.extract,
+      img: d.thumbnail?.source || d.originalimage?.source || '',
+      url: d.content_urls?.desktop?.page || '',
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function openDetail(idx) {
   const r = currentShown[idx];
   if (!r) return;
   document.getElementById('detailTitle').textContent = r.titel;
@@ -166,15 +187,44 @@ function openDetail(idx) {
     r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '',
   ].join('');
 
-  const parts = [];
-  if (r.foto) parts.push(`<img class="detail-photo" src="${esc(r.foto)}" alt="${esc(r.titel)}" loading="lazy" />`);
-  if (r.info) parts.push(`<p>${esc(r.info)}</p>`);
-  if (r.prijs) parts.push(`<p><strong>Prijs / Tickets:</strong> ${esc(r.prijs)}</p>`);
-  parts.push(`<p><strong>Bron:</strong> ${esc(r.src)} · <strong>Status:</strong> ${esc(r.st)}</p>`);
-  if (r.url) parts.push(`<a class="detail-cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Officiële pagina / Tickets ↗</a>`);
+  const mMeta = window.CULTUUR_DATA.museumMeta?.[r.inst];
+  const vFact = mMeta?.weetje || window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
+  const ytQuery = encodeURIComponent(`${r.titel} ${r.inst}`);
+  const ytUrl = `https://www.youtube.com/results?search_query=${ytQuery}`;
 
-  document.getElementById('detailBody').innerHTML = parts.join('');
+  const renderBody = (wiki) => {
+    const photo = r.foto || wiki?.img || '';
+    const parts = [];
+    if (photo) parts.push(`<img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />`);
+    if (r.info) parts.push(`<p>${esc(r.info)}</p>`);
+    if (r.prijs) parts.push(`<p><strong>Prijs / Tickets:</strong> ${esc(r.prijs)}</p>`);
+    if (vFact) parts.push(`<div class="fact-box"><h4>💡 Over ${esc(r.inst)}</h4><p>${esc(vFact)}</p></div>`);
+    if (wiki) {
+      parts.push(`<div class="fact-box"><h4>📖 Wetenswaardigheid (${esc(wiki.title)})</h4><p>${esc(wiki.extract)}</p></div>`);
+    } else {
+      parts.push(`<div id="wikiSlot" class="fact-box"><h4>📖 Wetenswaardigheden</h4><p>Achtergrond &amp; foto zoeken op Wikipedia…</p></div>`);
+    }
+    parts.push(`<p><strong>Bron:</strong> ${esc(r.src)} · <strong>Status:</strong> ${esc(r.st)}</p>`);
+    parts.push(`<div class="detail-actions">
+      ${r.url ? `<a class="detail-cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Officiële pagina / Tickets ↗</a>` : ''}
+      <a class="detail-cta secondary" href="${ytUrl}" target="_blank" rel="noopener noreferrer">🎬 Films &amp; video's (YouTube) ↗</a>
+      ${wiki?.url ? `<a class="detail-cta secondary" href="${esc(wiki.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>` : ''}
+    </div>`);
+    document.getElementById('detailBody').innerHTML = parts.join('');
+  };
+
+  renderBody(null);
   document.getElementById('detailModal').classList.add('open');
+
+  const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
+  if (document.getElementById('detailModal').classList.contains('open')) {
+    if (wiki) {
+      renderBody(wiki);
+    } else {
+      const slot = document.getElementById('wikiSlot');
+      if (slot) slot.remove();
+    }
+  }
 }
 
 function render() {

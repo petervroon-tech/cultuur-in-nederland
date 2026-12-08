@@ -136,8 +136,8 @@ def load_tribe_venue(base_url: str, venue_name: str, src_key: str) -> list:
     return rows
 
 
-def load_gigant() -> list:
-    html_txt = fetch_text("https://www.gigant.nl/programma/?categorie=muziek", timeout=30)
+def load_gigant(categorie: str = "muziek", label_prefix: str = "GIGANT Muziek", src_key: str = "gigant") -> list:
+    html_txt = fetch_text(f"https://www.gigant.nl/programma/?categorie={categorie}", timeout=30)
     now = datetime.now(timezone.utc)
     ref_y, ref_m = now.year, now.month
     blocks = html_txt.split('class="post-item post-event')[1:]
@@ -155,10 +155,10 @@ def load_gigant() -> list:
         date_str = parse_nl_date(moment, ref_y, ref_m)
         if not title or not date_str:
             continue
-        url = link_m.group(1) if link_m else "https://www.gigant.nl/programma/?categorie=muziek"
+        url = link_m.group(1) if link_m else f"https://www.gigant.nl/programma/?categorie={categorie}"
         img = img_m.group(1) if img_m else ""
         prijs = html.unescape(re.sub(r"<[^>]+>", "", label_m.group(1))).strip() if label_m else ""
-        rows.append([title, "GIGANT", "Apeldoorn", date_str, url, "gigant", f"GIGANT Muziek · {moment}", prijs, img])
+        rows.append([title, "GIGANT", "Apeldoorn", date_str, url, src_key, f"{label_prefix} · {moment}", prijs, img])
     return rows
 
 
@@ -313,6 +313,14 @@ def main():
             print(f"⚠ {label} fout: {e}")
 
     uit_all, uit_music = load_uit_in_apeldoorn()
+    gig_films = []
+    try:
+        gig_films = load_gigant("film", "GIGANT Film", "gigantfilm")
+        sources_info["gigantfilm"] = {"count": len(gig_films)}
+        print(f"✓ gigantfilm: {len(gig_films)} events")
+    except Exception as e:
+        print(f"⚠ gigantfilm fout: {e}")
+
     all_rows.extend(uit_music)
     sources_info["uitinapeldoorn"] = {"count": len(uit_all)}
     print(f"✓ Uit in Apeldoorn: {len(uit_all)} events")
@@ -335,7 +343,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(f"✅ {CONCERTS_PATH}: {len(deduped)} events ({os.path.getsize(CONCERTS_PATH)/1024:.1f} KB)")
 
-    ap_rows = uit_all + [r for r in deduped if r[2].lower() == "apeldoorn"]
+    ap_rows = uit_all + gig_films + [r for r in deduped if r[2].lower() == "apeldoorn"]
     ap_deduped = dedupe_rows(ap_rows)
     ap_deduped.sort(key=lambda r: (r[3], r[1], r[0]))
 

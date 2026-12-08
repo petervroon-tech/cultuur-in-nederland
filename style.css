@@ -246,3 +246,13 @@ h1 { font-size: 1rem; font-weight: 800; white-space: nowrap; overflow: hidden; t
   background: var(--yellow); color: #001438; font-weight: 800; font-size: .84rem;
   padding: 8px 16px; border-radius: 999px;
 }
+
+.fact-box {
+  background: rgba(56, 189, 248, .08); border: 1px solid rgba(56, 189, 248, .28);
+  border-radius: 14px; padding: 10px 12px; font-size: .82rem; line-height: 1.42; color: var(--text);
+}
+.fact-box h4 { font-size: .78rem; color: var(--cyan); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.detail-cta.secondary {
+  background: rgba(56, 189, 248, .18); color: var(--cyan); border: 1px solid var(--neon-border);
+}

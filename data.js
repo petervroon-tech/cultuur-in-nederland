@@ -3,13 +3,30 @@
 window.CULTUUR_DATA = {
   generated: "2026-12-08",
   museumMeta: {
-    "Rijksmuseum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.rijksmuseum.nl/nl/zien-en-doen/tentoonstellingen" },
-    "Van Gogh Museum": { prijs: "€ 24,00 · t/m 17 jr & Museumkaart gratis", url: "https://www.vangoghmuseum.nl/nl/bezoek/tentoonstellingen" },
-    "Stedelijk Museum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.stedelijk.nl/nl/tentoonstellingen" },
-    "Mauritshuis": { prijs: "€ 20,00 · t/m 18 jr & Museumkaart gratis", url: "https://www.mauritshuis.nl/nu-te-zien/tentoonstellingen/" },
-    "Kunstmuseum Den Haag": { prijs: "€ 20,00 · t/m 18 jr & Museumkaart gratis", url: "https://www.kunstmuseum.nl/nl/tentoonstellingen" },
-    "Het Noordbrabants Museum": { prijs: "€ 16,00 · t/m 17 jr & Museumkaart gratis", url: "https://www.hetnoordbrabantsmuseum.nl/bezoek/tentoonstellingen/" },
-    "Museum Boijmans Van Beuningen": { prijs: "€ 20,00 (Depot) · Museumkaart gratis", url: "https://www.boijmans.nl/depot" }
+    "Rijksmuseum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.rijksmuseum.nl/nl/zien-en-doen/tentoonstellingen", weetje: "Ontworpen door Pierre Cuypers (geopend in 1885). De fiets- en wandelpassage dwars onder het gebouw is uniek ter wereld; de Nachtwacht heeft een eigen eregalerij." },
+    "Van Gogh Museum": { prijs: "€ 24,00 · t/m 17 jr & Museumkaart gratis", url: "https://www.vangoghmuseum.nl/nl/bezoek/tentoonstellingen", weetje: "Herbergt ruim 200 schilderijen, 500 tekeningen en ruim 700 brieven van Vincent van Gogh. Het hoofdgebouw (1973) is ontworpen door Gerrit Rietveld." },
+    "Stedelijk Museum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.stedelijk.nl/nl/tentoonstellingen", weetje: "Opgericht in 1895; de opvallende witte nieuwbouw aan het Museumplein wordt in de volksmond 'De Badkuip' genoemd." },
+    "Mauritshuis": { prijs: "€ 20,00 · t/m 18 jr & Museumkaart gratis", url: "https://www.mauritshuis.nl/nu-te-zien/tentoonstellingen/", weetje: "17e-eeuws stadspaleis naast het Binnenhof, gebouwd voor Johan Maurits van Nassau. Beroemd om Vermeers 'Meisje met de parel' en Rembrandts 'Anatomische les'." },
+    "Kunstmuseum Den Haag": { prijs: "€ 20,00 · t/m 18 jr & Museumkaart gratis", url: "https://www.kunstmuseum.nl/nl/tentoonstellingen", weetje: "Art-decogebouw van architect H.P. Berlage (1935) met 's werelds grootste collectie werken van Piet Mondriaan (o.a. Victory Boogie Woogie)." },
+    "Het Noordbrabants Museum": { prijs: "€ 16,00 · t/m 17 jr & Museumkaart gratis", url: "https://www.hetnoordbrabantsmuseum.nl/bezoek/tentoonstellingen/", weetje: "Het enige museum in Brabant waar originele werken van Vincent van Gogh uit zijn Brabantse periode te zien zijn." },
+    "Museum Boijmans Van Beuningen": { prijs: "€ 20,00 (Depot) · Museumkaart gratis", url: "https://www.boijmans.nl/depot", weetje: "Het spiegelende Depot Boijmans Van Beuningen is het eerste publiek toegankelijke kunstdepot ter wereld met ruim 151.000 opgeslagen kunstwerken." }
+  },
+  venueFacts: {
+    "GIGANT": "Markant cultuurpodium in Apeldoorn met popzaal (ca. 600 bezoekers), muziekcafé (gratis zondagmiddagconcerten) en 3 filmzalen.",
+    "Bluescafe": "Al sinds de jaren 90 hét Apeldoornse café voor live blues, rock en rootsmuziek aan de Nieuwstraat, met wekelijks live bands en jamsessies.",
+    "Theater Orpheus": "Een van de grootste theaters van Nederland aan het Churchillplein in Apeldoorn, met drie zalen voor concerten, musical, cabaret en dans.",
+    "Grote Kerk Apeldoorn": "Monumentale kerk aan de Loolaan (1892) met beroemd Bätz/Witte-orgel en koninklijke loge, veel gebruikt voor koor-, klassieke en candlelightconcerten.",
+    "CODA Apeldoorn": "Cultuurhuis met museum (bekend om sieraden- en papierkunst), archief en openbare bibliotheek in hartje Apeldoorn.",
+    "Paleis Het Loo": "Voormalig koninklijk paleis uit 1686 met beroemde baroktuinen en tentoonstellingen over het Huis van Oranje.",
+    "Café de Flierefluiter": "Bekende Apeldoornse muziekkroeg met regelmatig live bands, tributes en thema-avonden.",
+    "Puik Bieren": "Apeldoornse stadsbrouwerij en proeflokaal aan de Beekstraat met rondleidingen, proeverijen en live-events.",
+    "De Babbel": "Horecalocatie aan het Caterplein in Apeldoorn met wekelijkse Live Sunday Sessions.",
+    "Ziggo Dome": "Grootste overdekte poppodium van Nederland (capaciteit ca. 17.000 bezoekers), geopend in 2012 naast de Johan Cruijff ArenA.",
+    "Johan Cruijff ArenA": "Grootste stadion van Nederland (ca. 55.000 bezoekers bij concerten), sinds 1996 het podium voor internationale megatours.",
+    "Het Concertgebouw": "Geopend in 1888; de Grote Zaal staat wereldwijd in de top 3 van concertzalen vanwege de uitzonderlijke akoestiek.",
+    "Paradiso": "Legendarisch poppodium in een voormalig kerkgebouw aan de Weteringschans in Amsterdam, sinds 1968.",
+    "TivoliVredenburg": "Utrechts muziekcomplex met 5 zalen onder één dak (symfonisch, pop, jazz, kamermuziek en club).",
+    "013": "Grootste poppodium buiten de Randstad (Tilburg, ca. 3.000 bezoekers in de Main Stage)."
   },
   sectors: {
     musea: [
