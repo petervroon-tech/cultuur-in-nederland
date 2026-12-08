@@ -2,8 +2,8 @@
   "app_name": "Cultuur in Nederland",
   "version": "1.0.0",
   "build": 1,
-  "timestamp": "2026-12-08T20:57:17.004577+00:00",
-  "git_hash": "f65a62e",
+  "timestamp": "2026-12-08T21:02:00.279198+00:00",
+  "git_hash": "6135a05",
   "features": [
     "2-stage GitHub Actions CI/CD pipeline naar GitHub Pages.",
     "Donkere glassmorphism UI met afgeronde pil-badges en neon accenten.",

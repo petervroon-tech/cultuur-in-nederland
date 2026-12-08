@@ -100,7 +100,7 @@ function getRows() {
       const m = meta[inst] || {};
       return {
         inst,
-        city: '',
+        city: m.city || '',
         titel,
         s,
         e,
@@ -227,7 +227,11 @@ async function openDetail(idx) {
     const photo = r.foto || wiki?.img || '';
     const parts = [];
     if (photo) parts.push(`<img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />`);
-    if (r.info) parts.push(`<p>${esc(r.info)}</p>`);
+    if (r.expos && r.expos.length) {
+      parts.push(`<div class="fact-box"><h4>🖼️ Tentoonstellingen (${r.expos.length})</h4>${r.expos.map(x => `<p style="margin-top:6px"><strong>${esc(x.titel)}</strong><br/><span style="color:var(--sub)">${esc(x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`)}</span><br/>${esc(x.info)}</p>`).join('')}</div>`);
+    } else if (r.info) {
+      parts.push(`<p>${esc(r.info)}</p>`);
+    }
     if (r.prijs) parts.push(`<p><strong>Prijs / Tickets:</strong> ${esc(r.prijs)}</p>`);
     if (vFact) parts.push(`<div class="fact-box"><h4>💡 Over ${esc(r.inst)}</h4><p>${esc(vFact)}</p></div>`);
     if (wiki) {
@@ -278,16 +282,42 @@ function render() {
 
   rows.sort((a, b) => (showPast ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s)));
 
+  // Groepeer bij Musea zodat elk museum precies 1 keer voorkomt met eigen foto + alle exposities
+  if (sector === 'musea') {
+    const byMuseum = new Map();
+    for (const r of rows) {
+      if (!byMuseum.has(r.inst)) byMuseum.set(r.inst, []);
+      byMuseum.get(r.inst).push(r);
+    }
+    const grouped = [];
+    for (const [inst, exps] of byMuseum.entries()) {
+      const first = exps[0];
+      const expoLines = exps.map(x => `• ${x.titel} (${x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`})`).join('\n');
+      grouped.push({
+        ...first,
+        titel: inst,
+        expos: exps,
+        info: expoLines,
+        src: `${exps.length} ${exps.length === 1 ? 'tentoonstelling' : 'tentoonstellingen'}`,
+      });
+    }
+    rows = grouped;
+  }
+
   const total = rows.length;
   currentShown = rows.slice(0, limit);
-  document.getElementById('count').textContent = `${total.toLocaleString('nl-NL')} items${total > currentShown.length ? ` (toont eerste ${currentShown.length})` : ''}`;
+  document.getElementById('count').textContent = `${total.toLocaleString('nl-NL')} ${sector === 'musea' ? 'musea' : 'items'}${total > currentShown.length ? ` (toont eerste ${currentShown.length})` : ''}`;
 
   let last = '', html = '';
   currentShown.forEach((r, idx) => {
-    const y = r.s.slice(0, 4);
-    if (y !== last) { html += `<div class="yr">${y}</div>`; last = y; }
+    if (sector !== 'musea') {
+      const y = r.s.slice(0, 4);
+      if (y !== last) { html += `<div class="yr">${y}</div>`; last = y; }
+    }
     const per = r.s === r.e ? fmt(r.s) : `${fmt(r.s)} – ${fmt(r.e)}`;
-    const loc = r.city ? `${esc(r.inst)} · ${esc(r.city)}` : esc(r.inst);
+    const loc = sector === 'musea'
+      ? (r.city || 'Nederland')
+      : (r.city ? `${esc(r.inst)} · ${esc(r.city)}` : esc(r.inst));
     const isFilm = r.srcKey === 'gigantfilm';
     const grad = isFilm ? 'g-film' : (sector === 'musea' ? 'g-musea' : (sector === 'apeldoorn' ? 'g-apeldoorn' : 'g-muziek'));
     const emoji = isFilm ? '🎬' : (sector === 'musea' ? '🏛️' : (sector === 'apeldoorn' ? '🎭' : '🎵'));
