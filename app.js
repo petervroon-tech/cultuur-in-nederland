@@ -226,22 +226,26 @@ async function openDetail(idx) {
   const renderBody = (wiki) => {
     const photo = r.foto || wiki?.img || '';
     const parts = [];
-    if (photo) parts.push(`<img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />`);
+    if (photo) {
+      parts.push(`<div class="info-hero-wrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" /></div>`);
+    }
+    parts.push(`<div class="info-tiles">
+      <div class="info-tile teal"><div class="info-tile-lbl">📅 Periode</div><div class="info-tile-val">${esc(per)}</div></div>
+      <div class="info-tile gold"><div class="info-tile-lbl">🎟️ Entree &amp; Tickets</div><div class="info-tile-val">${esc(r.prijs || 'Zie officiële website')}</div></div>
+    </div>`);
     if (r.expos && r.expos.length) {
-      parts.push(`<div class="fact-box"><h4>🖼️ Tentoonstellingen (${r.expos.length})</h4>${r.expos.map(x => `<p style="margin-top:6px"><strong>${esc(x.titel)}</strong><br/><span style="color:var(--sub)">${esc(x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`)}</span><br/>${esc(x.info)}</p>`).join('')}</div>`);
+      parts.push(`<div class="expo-list">${r.expos.map(x => `<div class="expo-card"><div class="expo-card-title">${esc(x.titel)}</div><span class="expo-card-date">📅 ${esc(x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`)}</span><p class="expo-card-desc">${esc(x.info)}</p></div>`).join('')}</div>`);
     } else if (r.info) {
-      parts.push(`<p>${esc(r.info)}</p>`);
+      parts.push(`<div class="expo-card"><div class="expo-card-title">✨ Over dit programma</div><p class="expo-card-desc">${esc(r.info)}</p></div>`);
     }
-    if (r.prijs) parts.push(`<p><strong>Prijs / Tickets:</strong> ${esc(r.prijs)}</p>`);
-    if (vFact) parts.push(`<div class="fact-box"><h4>💡 Over ${esc(r.inst)}</h4><p>${esc(vFact)}</p></div>`);
+    if (vFact) parts.push(`<div class="fact-box vivid"><h4>💡 Wist je dat? — ${esc(r.inst)}</h4><p>${esc(vFact)}</p></div>`);
     if (wiki) {
-      parts.push(`<div class="fact-box"><h4>📖 Wetenswaardigheid (${esc(wiki.title)})</h4><p>${esc(wiki.extract)}</p></div>`);
+      parts.push(`<div class="fact-box vivid"><h4>📖 Verhaal &amp; Achtergrond (${esc(wiki.title)})</h4><p>${esc(wiki.extract)}</p></div>`);
     } else {
-      parts.push(`<div id="wikiSlot" class="fact-box"><h4>📖 Wetenswaardigheden</h4><p>Achtergrond &amp; foto zoeken op Wikipedia…</p></div>`);
+      parts.push(`<div id="wikiSlot" class="fact-box vivid"><h4>📖 Verhaal &amp; Achtergrond</h4><p>Achtergrond &amp; foto ophalen…</p></div>`);
     }
-    parts.push(`<p><strong>Bron:</strong> ${esc(r.src)} · <strong>Status:</strong> ${esc(r.st)}</p>`);
     parts.push(`<div class="detail-actions">
-      ${r.url ? `<a class="detail-cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Officiële pagina / Tickets ↗</a>` : ''}
+      ${r.url ? `<a class="detail-cta vivid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Officiële pagina / Tickets ↗</a>` : ''}
       <a class="detail-cta secondary" href="${ytUrl}" target="_blank" rel="noopener noreferrer">🎬 Films &amp; video's (YouTube) ↗</a>
       ${wiki?.url ? `<a class="detail-cta secondary" href="${esc(wiki.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>` : ''}
     </div>`);

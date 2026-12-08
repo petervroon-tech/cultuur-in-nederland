@@ -401,3 +401,61 @@ body[data-sector="apeldoorn"] .tab.active { background: linear-gradient(135deg, 
 .btn-past.on {
   border-color: var(--cyan); color: #090e1a; background: var(--cyan);
 }
+
+/* Levendige, kleurrijke info-pagina binnen detailModal */
+.modal-card.detail-card {
+  max-width: 680px; max-height: 88dvh; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(15, 23, 42, .96), rgba(9, 14, 26, .96));
+  border: 1px solid rgba(251, 191, 36, .35);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .65);
+}
+.modal-head h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.3rem; line-height: 1.2; color: #fff;
+}
+.info-hero-wrap {
+  position: relative; border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .14); margin-bottom: 4px;
+}
+.info-hero-wrap .detail-photo {
+  margin-bottom: 0; border: none; border-radius: 0; max-height: 250px; display: block;
+}
+.info-tiles {
+  display: grid; grid-template-columns: 1fr; gap: 10px;
+}
+@media (min-width: 520px) {
+  .info-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.info-tile {
+  border-radius: 16px; padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+.info-tile.gold { background: linear-gradient(135deg, rgba(251, 191, 36, .16), rgba(245, 158, 11, .06)); border-color: rgba(251, 191, 36, .35); }
+.info-tile.teal { background: linear-gradient(135deg, rgba(16, 185, 129, .16), rgba(6, 182, 212, .06)); border-color: rgba(16, 185, 129, .35); }
+.info-tile-lbl { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #cbd5e1; margin-bottom: 4px; }
+.info-tile-val { font-size: .92rem; font-weight: 700; color: #fff; line-height: 1.35; }
+.expo-list { display: flex; flex-direction: column; gap: 10px; }
+.expo-card {
+  border-radius: 14px; padding: 11px 14px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(56, 189, 248, .22);
+  border-left: 4px solid #fbbf24;
+}
+.expo-card-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: .98rem; font-weight: 700; color: #f8fafc; margin-bottom: 4px;
+}
+.expo-card-date {
+  display: inline-block; font-size: .72rem; font-weight: 700; color: #7dd3fc;
+  background: rgba(56, 189, 248, .14); padding: 2px 9px; border-radius: 999px; margin-bottom: 5px;
+}
+.expo-card-desc { font-size: .82rem; color: #cbd5e1; line-height: 1.42; }
+.fact-box.vivid {
+  background: linear-gradient(135deg, rgba(168, 85, 247, .14), rgba(56, 189, 248, .1));
+  border: 1px solid rgba(168, 85, 247, .35);
+}
+.detail-cta.vivid {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1e1b4b;
+}
