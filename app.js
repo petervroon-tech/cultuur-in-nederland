@@ -210,61 +210,51 @@ async function hydrateMissingCardMedia() {
 async function openDetail(idx) {
   const r = currentShown[idx];
   if (!r) return;
+  document.getElementById('detailTitle').textContent = r.titel;
   const per = r.s === r.e ? fmt(r.s) : `${fmt(r.s)} – ${fmt(r.e)}`;
   const loc = r.city ? `${r.inst} · ${r.city}` : r.inst;
+  document.getElementById('detailBadges').innerHTML = [
+    `<span class="pill-tag cyan">${esc(loc)}</span>`,
+    `<span class="pill-tag green">${esc(per)}</span>`,
+    r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '',
+  ].join('');
+
   const mMeta = window.CULTUUR_DATA.museumMeta?.[r.inst];
   const vFact = mMeta?.weetje || window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
-  const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.titel} ${r.inst}`)}`;
+  const ytQuery = encodeURIComponent(`${r.titel} ${r.inst}`);
+  const ytUrl = `https://www.youtube.com/results?search_query=${ytQuery}`;
 
-  const renderShowcase = (wiki) => {
+  const renderBody = (wiki) => {
     const photo = r.foto || wiki?.img || '';
-    const heroImg = photo ? `<img src="${esc(photo)}" alt="${esc(r.titel)}" />` : '';
-    const statusTxt = r.st === 'lopend' ? 'Nu te zien / Vandaag' : (r.st === 'komend' ? 'Binnenkort' : 'Afgelopen');
-
-    document.getElementById('detailBody').innerHTML = `
-      <div class="apple-hero">
-        ${heroImg}
-        <div class="apple-hero-scrim"></div>
-        <button id="btnCloseDetailInner" class="apple-close" type="button" aria-label="Sluiten">✕</button>
-        <div class="apple-hero-content">
-          <span class="apple-kicker">${esc(loc)}</span>
-          <h2 id="detailTitle" class="apple-title">${esc(r.titel)}</h2>
-        </div>
-      </div>
-      <div class="apple-content">
-        <div class="bento-grid">
-          <div class="bento-tile">
-            <div class="bento-label">📅 Periode &amp; Status</div>
-            <div class="bento-val">${esc(per)} · ${statusTxt}</div>
-          </div>
-          <div class="bento-tile">
-            <div class="bento-label">🎟️ Entree &amp; Tickets</div>
-            <div class="bento-val">${esc(r.prijs || 'Zie officiële website')}</div>
-          </div>
-          ${r.info ? `<div class="bento-tile wide"><div class="bento-label">✨ Over deze gelegenheid</div><div class="bento-val lead">${esc(r.info)}</div></div>` : ''}
-          ${vFact ? `<div class="bento-tile wide"><div class="bento-label">🏛️ Over ${esc(r.inst)}</div><div class="bento-val lead">${esc(vFact)}</div></div>` : ''}
-          ${wiki ? `<div class="bento-tile wide"><div class="bento-label">💡 Wetenswaardigheid (${esc(wiki.title)})</div><div class="bento-val lead">${esc(wiki.extract)}</div></div>` : `<div id="wikiSlot" class="bento-tile wide"><div class="bento-label">💡 Wetenswaardigheden</div><div class="bento-val lead">Achtergrondverhaal ophalen…</div></div>`}
-        </div>
-        <div class="apple-dock">
-          ${r.url ? `<a class="apple-btn primary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Bekijk &amp; Tickets ↗</a>` : ''}
-          <a class="apple-btn glass" href="${ytUrl}" target="_blank" rel="noopener noreferrer">🎬 Video's &amp; Trailers ↗</a>
-          ${wiki?.url ? `<a class="apple-btn glass" href="${esc(wiki.url)}" target="_blank" rel="noopener noreferrer">📖 Wikipedia ↗</a>` : ''}
-        </div>
-      </div>`;
-    document.getElementById('btnCloseDetailInner')?.addEventListener('click', () => {
-      document.getElementById('detailModal').classList.remove('open');
-    });
+    const parts = [];
+    if (photo) parts.push(`<img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />`);
+    if (r.info) parts.push(`<p>${esc(r.info)}</p>`);
+    if (r.prijs) parts.push(`<p><strong>Prijs / Tickets:</strong> ${esc(r.prijs)}</p>`);
+    if (vFact) parts.push(`<div class="fact-box"><h4>💡 Over ${esc(r.inst)}</h4><p>${esc(vFact)}</p></div>`);
+    if (wiki) {
+      parts.push(`<div class="fact-box"><h4>📖 Wetenswaardigheid (${esc(wiki.title)})</h4><p>${esc(wiki.extract)}</p></div>`);
+    } else {
+      parts.push(`<div id="wikiSlot" class="fact-box"><h4>📖 Wetenswaardigheden</h4><p>Achtergrond &amp; foto zoeken op Wikipedia…</p></div>`);
+    }
+    parts.push(`<p><strong>Bron:</strong> ${esc(r.src)} · <strong>Status:</strong> ${esc(r.st)}</p>`);
+    parts.push(`<div class="detail-actions">
+      ${r.url ? `<a class="detail-cta" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Officiële pagina / Tickets ↗</a>` : ''}
+      <a class="detail-cta secondary" href="${ytUrl}" target="_blank" rel="noopener noreferrer">🎬 Films &amp; video's (YouTube) ↗</a>
+      ${wiki?.url ? `<a class="detail-cta secondary" href="${esc(wiki.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>` : ''}
+    </div>`);
+    document.getElementById('detailBody').innerHTML = parts.join('');
   };
 
-  renderShowcase(null);
+  renderBody(null);
   document.getElementById('detailModal').classList.add('open');
 
   const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
   if (document.getElementById('detailModal').classList.contains('open')) {
     if (wiki) {
-      renderShowcase(wiki);
+      renderBody(wiki);
     } else {
-      document.getElementById('wikiSlot')?.remove();
+      const slot = document.getElementById('wikiSlot');
+      if (slot) slot.remove();
     }
   }
 }
@@ -393,6 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const detailModal = document.getElementById('detailModal');
+  document.getElementById('btnCloseDetail').addEventListener('click', () => detailModal.classList.remove('open'));
   detailModal.addEventListener('click', e => { if (e.target === detailModal) detailModal.classList.remove('open'); });
 
   const helpModal = document.getElementById('helpModal');
