@@ -23,6 +23,23 @@ let limit = 80;
 let liveConcerts = null;
 let liveApeldoorn = null;
 let currentShown = [];
+let activeDetailIdx = -1;
+
+function hiResUrl(url) {
+  if (!url) return '';
+  return url.replace(/\/thumb\/(.+?)\/(\d+)px-([^/?]+)/, '/thumb/$1/1280px-$3');
+}
+
+function openLightbox(src, title, credit) {
+  if (!src) return;
+  const lb = document.getElementById('photoLightbox');
+  const img = document.getElementById('lightboxImg');
+  img.classList.remove('zoomed');
+  img.src = hiResUrl(src);
+  img.alt = title || '';
+  document.getElementById('lightboxCaption').textContent = `${title || ''}${credit ? ` · 📸 ${credit}` : ''} (tik op foto om te zoomen)`;
+  lb.classList.add('open');
+}
 
 const fmt = d => {
   const dt = new Date(d + 'T12:00:00');
@@ -240,6 +257,9 @@ async function hydrateMissingCardMedia() {
 async function openDetail(idx) {
   const r = currentShown[idx];
   if (!r) return;
+  activeDetailIdx = idx;
+  const posEl = document.getElementById('detailPos');
+  if (posEl) posEl.textContent = `${idx + 1} / ${currentShown.length}`;
   document.getElementById('detailTitle').textContent = r.titel;
   const per = r.s === r.e ? fmt(r.s) : `${fmt(r.s)} – ${fmt(r.e)}`;
   const loc = r.city ? `${r.inst} · ${r.city}` : r.inst;
@@ -259,7 +279,7 @@ async function openDetail(idx) {
     const credit = r.foto ? (r.fotoCredit || r.src) : (wiki?.imgCredit || '');
     const parts = [];
     if (photo) {
-      parts.push(`<div class="info-hero-wrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" />${credit ? `<div class="info-hero-credit">📸 Fotograaf / maker: ${esc(credit)}</div>` : ''}</div>`);
+      parts.push(`<div class="info-hero-wrap" id="detailPhotoWrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" /><span class="zoom-hint">🔍 Vergroten</span>${credit ? `<div class="info-hero-credit">📸 Fotograaf / maker: ${esc(credit)}</div>` : ''}</div>`);
     }
     parts.push(`<div class="info-tiles">
       <div class="info-tile teal"><div class="info-tile-lbl">📅 Periode</div><div class="info-tile-val">${esc(per)}</div></div>
@@ -282,6 +302,7 @@ async function openDetail(idx) {
       ${wiki?.url ? `<a class="detail-cta secondary" href="${esc(wiki.url)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>` : ''}
     </div>`);
     document.getElementById('detailBody').innerHTML = parts.join('');
+    document.getElementById('detailPhotoWrap')?.addEventListener('click', () => openLightbox(photo, r.titel, credit));
   };
 
   renderBody(null);
@@ -454,6 +475,59 @@ document.addEventListener('DOMContentLoaded', () => {
   const detailModal = document.getElementById('detailModal');
   document.getElementById('btnCloseDetail').addEventListener('click', () => detailModal.classList.remove('open'));
   detailModal.addEventListener('click', e => { if (e.target === detailModal) detailModal.classList.remove('open'); });
+
+  const stepDetail = dir => {
+    if (!currentShown.length) return;
+    const next = (activeDetailIdx + dir + currentShown.length) % currentShown.length;
+    openDetail(next);
+  };
+  document.getElementById('btnPrevItem').addEventListener('click', () => stepDetail(-1));
+  document.getElementById('btnNextItem').addEventListener('click', () => stepDetail(1));
+
+  // Swipe links/rechts in detailmodal (vorig/volgend item)
+  let dTouchX = 0, dTouchY = 0;
+  detailModal.addEventListener('touchstart', e => {
+    dTouchX = e.touches[0].clientX;
+    dTouchY = e.touches[0].clientY;
+  }, { passive: true });
+  detailModal.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - dTouchX;
+    const dy = e.changedTouches[0].clientY - dTouchY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      stepDetail(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // Swipe links/rechts op hoofdpagina tussen sectoren (Musea <-> Muziek <-> Apeldoorn)
+  const sectorOrder = ['musea', 'muziek', 'apeldoorn'];
+  const mainEl = document.getElementById('programma');
+  let mTouchX = 0, mTouchY = 0;
+  mainEl.addEventListener('touchstart', e => {
+    mTouchX = e.touches[0].clientX;
+    mTouchY = e.touches[0].clientY;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - mTouchX;
+    const dy = e.changedTouches[0].clientY - mTouchY;
+    if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      const i = sectorOrder.indexOf(sector);
+      const ni = dx < 0 ? Math.min(sectorOrder.length - 1, i + 1) : Math.max(0, i - 1);
+      if (ni !== i) {
+        sector = sectorOrder[ni];
+        yearF = 'alle';
+        limit = 80;
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.sector === sector));
+        render();
+      }
+    }
+  }, { passive: true });
+
+  // Lightbox sluiten en in-/uitzoomen
+  const lb = document.getElementById('photoLightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  document.getElementById('btnCloseLightbox').addEventListener('click', () => lb.classList.remove('open'));
+  lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('open'); });
+  lbImg.addEventListener('click', () => lbImg.classList.toggle('zoomed'));
 
   const helpModal = document.getElementById('helpModal');
   document.getElementById('btnOpenHelp').addEventListener('click', () => helpModal.classList.add('open'));

@@ -63,7 +63,7 @@
     <p class="note">Tip: tik op een kaart voor grote foto's, video's, prijzen en leuke weetjes. Alle agenda's worden automatisch ververst.</p>
   </main>
 
-  <!-- Detail Modal (Meer info, foto & prijzen) -->
+  <!-- Detail Modal (Levendige info-pagina + swipe) -->
   <div id="detailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal-card detail-card">
       <div class="modal-head">
@@ -71,10 +71,24 @@
           <h2 id="detailTitle">Details</h2>
           <div id="detailBadges" class="modal-badges"></div>
         </div>
-        <button id="btnCloseDetail" class="btn-close" type="button" aria-label="Sluiten">✕</button>
+        <div class="detail-nav-btns">
+          <button id="btnPrevItem" class="btn-nav-sm" type="button" aria-label="Vorige">‹</button>
+          <span id="detailPos" class="detail-pos"></span>
+          <button id="btnNextItem" class="btn-nav-sm" type="button" aria-label="Volgende">›</button>
+          <button id="btnCloseDetail" class="btn-close" type="button" aria-label="Sluiten">✕</button>
+        </div>
       </div>
       <div id="detailBody" class="modal-body detail-body"></div>
     </div>
+  </div>
+
+  <!-- Foto Lightbox (vergroten & inzoomen) -->
+  <div id="photoLightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Vergrote foto">
+    <button id="btnCloseLightbox" class="lightbox-close" type="button" aria-label="Sluiten">✕</button>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="" />
+    </div>
+    <div id="lightboxCaption" class="lightbox-caption"></div>
   </div>
 
   <!-- Help & Info Modal (AGENTS.md §2) -->

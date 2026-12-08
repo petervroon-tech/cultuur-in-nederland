@@ -470,3 +470,52 @@ body[data-sector="apeldoorn"] .tab.active { background: linear-gradient(135deg, 
   padding: 6px 12px; font-size: .74rem; font-weight: 700; color: #cbd5e1;
   background: rgba(9, 14, 26, .85); border-top: 1px solid rgba(255, 255, 255, .08);
 }
+
+/* Swipe-navigatie & Foto Lightbox */
+.detail-nav-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn-nav-sm {
+  width: 32px; height: 32px; border-radius: 999px;
+  border: 1px solid var(--neon-border); background: rgba(56, 189, 248, .14);
+  color: var(--cyan); font-size: 1.1rem; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.btn-nav-sm:active { transform: scale(.92); }
+.detail-pos { font-size: .72rem; font-weight: 700; color: var(--sub); min-width: 36px; text-align: center; }
+
+.info-hero-wrap { cursor: zoom-in; }
+.zoom-hint {
+  position: absolute; top: 10px; right: 10px; z-index: 4;
+  background: rgba(9, 14, 26, .78); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px;
+  padding: 4px 10px; font-size: .72rem; font-weight: 700; color: #f8fafc;
+}
+
+.lightbox-overlay {
+  display: none; position: fixed; inset: 0; z-index: 2000;
+  background: rgba(3, 7, 18, .94); backdrop-filter: blur(18px);
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px);
+}
+.lightbox-overlay.open { display: flex; }
+.lightbox-close {
+  position: absolute; top: max(14px, env(safe-area-inset-top, 14px)); right: 14px; z-index: 2010;
+  width: 40px; height: 40px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .25); background: rgba(15, 23, 42, .8);
+  color: #fff; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+}
+.lightbox-stage {
+  max-width: 96vw; max-height: 82dvh; overflow: auto;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 16px; -webkit-overflow-scrolling: touch;
+}
+.lightbox-stage img {
+  max-width: 94vw; max-height: 80dvh; object-fit: contain; border-radius: 14px;
+  cursor: zoom-in; transition: transform .22s ease;
+}
+.lightbox-stage img.zoomed {
+  transform: scale(1.85); transform-origin: center center; cursor: zoom-out;
+}
+.lightbox-caption {
+  margin-top: 10px; text-align: center; font-size: .82rem; font-weight: 700;
+  color: #e2e8f0; background: rgba(15, 23, 42, .75); padding: 6px 14px; border-radius: 999px;
+}
