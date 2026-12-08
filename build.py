@@ -47,6 +47,11 @@ def sync_app_files(version: str, build_num: int):
             rf"\g<1>v{version} Build {build_num}\2",
             html_new,
         )
+        html_new = re.sub(
+            r'((?:href|src)="\./(?:style\.css|data\.js|app\.js))(?:\?v=[^"]*)?(")',
+            rf"\g<1>?v={build_num}\2",
+            html_new,
+        )
         if html_new != html_src:
             with open(index_path, "w", encoding="utf-8") as f:
                 f.write(html_new)
