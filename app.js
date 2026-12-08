@@ -155,23 +155,55 @@ function renderYearMenu(allRows) {
   menu.innerHTML = opts.map(o => `<button type="button" class="year-opt ${o.v === yearF ? 'on' : ''}" data-y="${o.v}">${o.lbl}</button>`).join('');
 }
 
+const wikiCache = new Map();
 async function fetchWikiSummary(query) {
   if (!query) return null;
   const clean = query.replace(/\(.*?\)|[–—].*$/g, '').trim();
   if (!clean || clean.length < 3) return null;
+  if (wikiCache.has(clean)) return wikiCache.get(clean);
   try {
     const r = await fetch(`https://nl.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`);
-    if (!r.ok) return null;
+    if (!r.ok) { wikiCache.set(clean, null); return null; }
     const d = await r.json();
-    if (d.type === 'disambiguation' || !d.extract) return null;
-    return {
+    if (d.type === 'disambiguation' || !d.extract) { wikiCache.set(clean, null); return null; }
+    const res = {
       title: d.title,
       extract: d.extract,
       img: d.thumbnail?.source || d.originalimage?.source || '',
       url: d.content_urls?.desktop?.page || '',
     };
+    wikiCache.set(clean, res);
+    return res;
   } catch (e) {
+    wikiCache.set(clean, null);
     return null;
+  }
+}
+
+async function hydrateMissingCardMedia() {
+  const cards = document.querySelectorAll('#list article.item[data-idx]');
+  let count = 0;
+  for (const card of cards) {
+    const idx = Number(card.dataset.idx);
+    const r = currentShown[idx];
+    if (!r || r.foto) continue;
+    if (count >= 16) break;
+    count++;
+    const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
+    if (wiki?.img) {
+      r.foto = wiki.img;
+      const media = card.querySelector('.card-media');
+      if (media) {
+        const old = media.querySelector('.card-media-emoji');
+        if (old) {
+          const img = document.createElement('img');
+          img.src = wiki.img;
+          img.alt = r.titel;
+          img.loading = 'lazy';
+          old.replaceWith(img);
+        }
+      }
+    }
   }
 }
 
@@ -267,7 +299,9 @@ function render() {
       : `<span class="card-media-emoji">${emoji}</span>`;
     const stLbl = r.st === 'lopend' && isLiveTab ? 'vandaag' : r.st;
     const price = r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '';
-    const desc = r.info ? `<p class="item-desc">${esc(r.info)}</p>` : '';
+    const vFact = window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
+    const infoText = r.info || vFact || `Programma bij ${r.inst}${r.city ? ' in ' + r.city : ''}. Tik voor foto's, video's & weetjes.`;
+    const desc = `<p class="item-desc">${esc(infoText)}</p>`;
     html += `<article class="item" data-idx="${idx}">
       <div class="card-media ${grad}">
         ${mediaInner}
@@ -290,6 +324,7 @@ function render() {
   });
   document.getElementById('list').innerHTML = html || '<p class="count">Geen items voor dit jaar/filter. Tik op de jaarknop (📅) om een ander jaar te kiezen.</p>';
   document.getElementById('btnMore').classList.toggle('hidden', currentShown.length >= total);
+  hydrateMissingCardMedia();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

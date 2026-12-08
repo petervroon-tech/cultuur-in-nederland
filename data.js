@@ -3,7 +3,7 @@
 window.CULTUUR_DATA = {
   generated: "2026-12-08",
   museumMeta: {
-    "Rijksmuseum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.rijksmuseum.nl/nl/zien-en-doen/tentoonstellingen", foto: "", weetje: "Ontworpen door Pierre Cuypers (geopend in 1885). De fiets- en wandelpassage dwars onder het gebouw is uniek ter wereld; de Nachtwacht heeft een eigen eregalerij." },
+    "Rijksmuseum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.rijksmuseum.nl/nl/zien-en-doen/tentoonstellingen", foto: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Amsterdam_-_Rijksmuseum.jpg/330px-Amsterdam_-_Rijksmuseum.jpg", weetje: "Ontworpen door Pierre Cuypers (geopend in 1885). De fiets- en wandelpassage dwars onder het gebouw is uniek ter wereld; de Nachtwacht heeft een eigen eregalerij." },
     "Van Gogh Museum": { prijs: "€ 24,00 · t/m 17 jr & Museumkaart gratis", url: "https://www.vangoghmuseum.nl/nl/bezoek/tentoonstellingen", foto: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Logo_-_Van_Gogh_Museum.png/330px-Logo_-_Van_Gogh_Museum.png", weetje: "Herbergt ruim 200 schilderijen, 500 tekeningen en ruim 700 brieven van Vincent van Gogh. Het hoofdgebouw (1973) is ontworpen door Gerrit Rietveld." },
     "Stedelijk Museum": { prijs: "€ 22,50 · t/m 18 jr & Museumkaart gratis", url: "https://www.stedelijk.nl/nl/tentoonstellingen", foto: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/De_nieuwe_vleugel_van_het_Stedelijk_Museum_Amsterdam.jpg/330px-De_nieuwe_vleugel_van_het_Stedelijk_Museum_Amsterdam.jpg", weetje: "Opgericht in 1895; de opvallende witte nieuwbouw aan het Museumplein wordt in de volksmond 'De Badkuip' genoemd." },
     "Mauritshuis": { prijs: "€ 20,00 · t/m 18 jr & Museumkaart gratis", url: "https://www.mauritshuis.nl/nu-te-zien/tentoonstellingen/", foto: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Mauritshuis_museum_logo.png/330px-Mauritshuis_museum_logo.png", weetje: "17e-eeuws stadspaleis naast het Binnenhof, gebouwd voor Johan Maurits van Nassau. Beroemd om Vermeers 'Meisje met de parel' en Rembrandts 'Anatomische les'." },
@@ -15,7 +15,17 @@ window.CULTUUR_DATA = {
     "Ziggo Dome": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Ziggo_Dome.JPG/330px-Ziggo_Dome.JPG",
     "Johan Cruijff ArenA": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Arena%2C_Ajax_stadion%2C_Amsterdam.JPG/330px-Arena%2C_Ajax_stadion%2C_Amsterdam.JPG",
     "Het Concertgebouw": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Concertgebouw_in_Amsterdam_April_2015.jpg/330px-Concertgebouw_in_Amsterdam_April_2015.jpg",
-    "Paradiso": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Amsterdam_Paradiso.jpg/330px-Amsterdam_Paradiso.jpg"
+    "Paradiso": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Amsterdam_Paradiso.jpg/330px-Amsterdam_Paradiso.jpg",
+    "TivoliVredenburg": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/TivoliVredenburg-2014-08.JPG/330px-TivoliVredenburg-2014-08.JPG",
+    "Paleis Het Loo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Paleis_Het_Loo_Apeldoorn.jpg/330px-Paleis_Het_Loo_Apeldoorn.jpg",
+    "Theater Orpheus": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Schouwburg_Orpheus_Apeldoorn_3-2011.jpg/330px-Schouwburg_Orpheus_Apeldoorn_3-2011.jpg",
+    "CODA Apeldoorn": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/CODA_centrale_entree.jpg/330px-CODA_centrale_entree.jpg",
+    "CODA": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/CODA_centrale_entree.jpg/330px-CODA_centrale_entree.jpg",
+    "Grote Kerk Apeldoorn": "https://vriendenvandegrotekerk.nl/wp-content/uploads/Home-header-meerinlood.jpg",
+    "De Babbel": "https://babbelapeldoorn.nl/wp-content/uploads/WhatsApp-Image-2025-12-20-at-19.56.07.jpeg",
+    "Café Het Oude Huis": "https://cafehetoudehuis.nl/wp-content/uploads/2024/07/Cafe_Apeldoorn_Het_Oude_Huis_feestlocatie_huren_1.jpg",
+    "Rembrandt Wijnbar": "https://rembrandtvanwijn.nl/wp-content/uploads/2023/02/Rembrandt-banner.jpg",
+    "GIGANT": "https://uit.inapeldoorn.nl/wp-content/uploads/2023/08/HighRes_11728882_876386999117485_7316852877427822695_o.jpg"
   },
   venueFacts: {
     "GIGANT": "Markant cultuurpodium in Apeldoorn met popzaal (ca. 600 bezoekers), muziekcafé (gratis zondagmiddagconcerten) en 3 filmzalen.",
