@@ -15,8 +15,8 @@ const CURRENT_YEAR = String(new Date().getFullYear());
 const TODAY = new Date().toISOString().slice(0, 10);
 
 let sector = 'musea';
-let yearF = CURRENT_YEAR; // Start altijd op lopend jaar
-let statusF = 'alle';
+let yearF = 'alle';
+let statusF = 'heden_komend'; // Toon standaard heden en toekomst in alle sectoren
 let cityF = 'alle';
 let q = '';
 let limit = 80;
@@ -142,7 +142,7 @@ function renderYearMenu(allRows) {
   if (!years.includes(CURRENT_YEAR)) years.unshift(CURRENT_YEAR);
 
   btn.textContent = yearF === 'alle'
-    ? '📅 Alle jaren ▾'
+    ? (statusF === 'heden_komend' ? '📅 Heden & Toekomst ▾' : '📅 Alle jaren ▾')
     : `📅 ${yearF}${yearF === CURRENT_YEAR ? ' (Lopend)' : ''} ▾`;
 
   const opts = [
@@ -267,7 +267,13 @@ function render() {
   if (isLiveTab) updateLiveBanner(false);
 
   const sf = document.getElementById('statusFilters');
-  const opts = [['alle', 'Alles'], ['komend', 'Komend'], ['lopend', isLiveTab ? 'Vandaag' : 'Lopend'], ['verleden', 'Verleden']];
+  const opts = [
+    ['heden_komend', 'Heden & Komend'],
+    ['lopend', isLiveTab ? 'Vandaag' : 'Lopend'],
+    ['komend', 'Toekomend'],
+    ['verleden', 'Verleden'],
+    ['alle', 'Alles'],
+  ];
   sf.innerHTML = opts.map(([k, lbl]) => `<button type="button" class="chip ${k === statusF ? 'on' : ''}" data-st="${k}">${lbl}</button>`).join('');
 
   const allRows = getRows();
@@ -275,7 +281,11 @@ function render() {
 
   let rows = allRows;
   if (yearF !== 'alle') rows = rows.filter(r => r.s.slice(0, 4) === yearF || (r.e && r.e.slice(0, 4) === yearF));
-  if (statusF !== 'alle') rows = rows.filter(r => r.st === statusF);
+  if (statusF === 'heden_komend') {
+    rows = rows.filter(r => r.st === 'lopend' || r.st === 'komend');
+  } else if (statusF !== 'alle') {
+    rows = rows.filter(r => r.st === statusF);
+  }
   if (sector === 'muziek' && cityF !== 'alle') rows = rows.filter(r => r.city === cityF);
   if (q) rows = rows.filter(r => `${r.titel} ${r.inst} ${r.city} ${r.info}`.toLowerCase().includes(q));
 
@@ -349,6 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
   yearMenu.addEventListener('click', e => {
     const b = e.target.closest('.year-opt'); if (!b) return;
     yearF = b.dataset.y;
+    if (yearF !== 'alle' && yearF < CURRENT_YEAR) statusF = 'alle';
     limit = 80;
     yearMenu.classList.add('hidden');
     btnYear.setAttribute('aria-expanded', 'false');
