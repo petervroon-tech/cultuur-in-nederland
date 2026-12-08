@@ -12,6 +12,11 @@
       <span class="badge">NL CULTUUR</span>
       <h1>Cultuur in Nederland</h1>
     </div>
+    <nav class="tabs top-tabs" id="tabs">
+      <button class="tab active" data-sector="musea" type="button">Musea</button>
+      <button class="tab" data-sector="muziek" type="button">Muziek &amp; concerten</button>
+      <button class="tab" data-sector="apeldoorn" type="button">Apeldoorn</button>
+    </nav>
     <div class="topbar-actions">
       <button id="btnOpenHelp" class="btn-pill" type="button">💡 Info</button>
       <button id="btnRefreshApp" class="version-pill" type="button" title="Tik om nieuwste versie te laden">
@@ -20,20 +25,21 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero-card">
-      <div class="hero-head">
-        <h2>Cultuur in Nederland</h2>
+  <section class="rijks-hero">
+    <div class="rijks-hero-bg"></div>
+    <div class="rijks-hero-overlay"></div>
+    <div class="rijks-hero-inner">
+      <span class="rijks-kicker">NU IN NEDERLAND · COLLECTIE &amp; AGENDA</span>
+      <h2 class="rijks-title">Ontdek kunst, muziek &amp; verhalen</h2>
+      <p class="rijks-sub">Tentoonstellingen, concerten, films en uitjes in heel Nederland en Apeldoorn — overzichtelijk per jaar, met foto's, prijzen en wetenswaardigheden.</p>
+      <div class="rijks-hero-actions">
+        <a href="#programma" class="rijks-cta">Bekijk het programma ↓</a>
         <span class="pill-tag green">✓ Altijd Actueel</span>
       </div>
-      <p>Ontdek tentoonstellingen, concerten, films en uitjes in heel Nederland en Apeldoorn — overzichtelijk per jaar, met foto's, prijzen en weetjes.</p>
-    </section>
+    </div>
+  </section>
 
-    <nav class="tabs" id="tabs">
-      <button class="tab active" data-sector="musea" type="button">🏛️ Musea</button>
-      <button class="tab" data-sector="muziek" type="button">🎵 Muziek &amp; concerten</button>
-      <button class="tab" data-sector="apeldoorn" type="button">📍 Apeldoorn</button>
-    </nav>
+  <main id="programma" class="container">
     <div id="liveBar" class="live-bar hidden">
       <span id="liveInfo" class="live-info">Live agenda laden…</span>
       <button id="btnSyncLive" class="btn-pill" type="button">🔄 Live verversen</button>
