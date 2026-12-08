@@ -32,13 +32,19 @@
     <nav class="tabs" id="tabs">
       <button class="tab active" data-sector="musea" type="button">🏛️ Musea</button>
       <button class="tab" data-sector="muziek" type="button">🎵 Muziek &amp; concerten</button>
+      <button class="tab" data-sector="apeldoorn" type="button">📍 Apeldoorn</button>
     </nav>
     <div id="liveBar" class="live-bar hidden">
       <span id="liveInfo" class="live-info">Live agenda laden…</span>
       <button id="btnSyncLive" class="btn-pill" type="button">🔄 Live verversen</button>
     </div>
-    <div class="filters" id="statusFilters"></div>
-    <div class="filters" id="filters"></div>
+    <div class="controls-bar">
+      <div class="year-wrap">
+        <button id="btnYear" class="btn-year" type="button" aria-expanded="false">📅 2026 ▾</button>
+        <div id="yearMenu" class="year-menu hidden" role="menu"></div>
+      </div>
+      <div class="filters" id="statusFilters"></div>
+    </div>
     <div class="search-row">
       <input id="q" class="search" type="search" placeholder="Zoek op artiest, titel, podium (bv. GIGANT, Bluescafe) of stad…" />
       <select id="citySelect" class="city-select hidden" aria-label="Filter op stad">
@@ -48,8 +54,22 @@
     <p id="count" class="count"></p>
     <div id="list" class="list"></div>
     <button id="btnMore" class="btn-more hidden" type="button">Toon meer</button>
-    <p class="note">Musea: selectie van grote instellingen (✓ = bevestigd via bron, ≈ = indicatief). Muziek &amp; concerten: live gesynchroniseerd via The List Access (1.000+ grote en kleine podia), Bluescafe Apeldoorn en Podiuminfo RSS.</p>
+    <p class="note">Musea: selectie met richtprijzen en toelichting (✓ = bevestigd, ≈ = indicatief). Muziek &amp; Apeldoorn: live gesynchroniseerd via The List Access, Bluescafe Apeldoorn, Podiuminfo RSS en Uit in Apeldoorn.</p>
   </main>
+
+  <!-- Detail Modal (Meer info, foto & prijzen) -->
+  <div id="detailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card detail-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="detailTitle">Details</h2>
+          <div id="detailBadges" class="modal-badges"></div>
+        </div>
+        <button id="btnCloseDetail" class="btn-close" type="button" aria-label="Sluiten">✕</button>
+      </div>
+      <div id="detailBody" class="modal-body detail-body"></div>
+    </div>
+  </div>
 
   <!-- Help & Info Modal (AGENTS.md §2) -->
   <div id="helpModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Synchroniseert live concertdata uit heel Nederland (grote én kleine podia) naar concerts.json.
+Synchroniseert live cultuur- en concertdata uit heel Nederland naar concerts.json en apeldoorn.json.
 Bronnen:
   1. The List Access (thelistaccess.nl/entity-map.json) — 1.000+ Nederlandse podia (o.a. GIGANT, Paradiso, 013, Ziggo Dome)
-  2. Bluescafe Apeldoorn (bluescafe.nl/wp-json/tribe/events/v1/events) — directe podium-API
+  2. Bluescafe Apeldoorn (bluescafe.nl/wp-json/tribe/events/v1/events) — directe podium-API (incl. prijs & foto)
   3. Podiuminfo Concert RSS (festivalinfo.nl/rss/PodiuminfoConcertRSS.xml) — actuele concertagenda
+  4. Uit in Apeldoorn (uit.inapeldoorn.nl/agenda/) — alle cultuur, musea, film, theater & muziek in Apeldoorn (incl. foto)
 """
 import os
 import re
@@ -15,9 +16,15 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_PATH = os.path.join(BASE_DIR, "concerts.json")
+CONCERTS_PATH = os.path.join(BASE_DIR, "concerts.json")
+APELDOORN_PATH = os.path.join(BASE_DIR, "apeldoorn.json")
 
-HEADERS = {"User-Agent": "CultuurInNederland/1.0 (+https://petervroon-tech.github.io/cultuur-in-nederland/)"}
+HEADERS = {"User-Agent": "CultuurInNederland/1.1 (+https://petervroon-tech.github.io/cultuur-in-nederland/)"}
+
+NL_MONTHS = {
+    "jan": 1, "feb": 2, "mrt": 3, "apr": 4, "mei": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "okt": 10, "nov": 11, "dec": 12,
+}
 
 
 def fetch_json(url: str, timeout: int = 60):
@@ -32,6 +39,16 @@ def fetch_text(url: str, timeout: int = 30) -> str:
         return r.read().decode("utf-8", errors="replace")
 
 
+def parse_nl_date(token: str, ref_year: int, ref_month: int) -> str:
+    m = re.search(r"(\d{1,2})\s+(jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)", token.lower())
+    if not m:
+        return ""
+    day = int(m.group(1))
+    mon = NL_MONTHS[m.group(2)]
+    yr = ref_year + (1 if mon < ref_month - 2 else 0)
+    return f"{yr:04d}-{mon:02d}-{day:02d}"
+
+
 def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
     if local_cache and os.path.exists(local_cache):
         with open(local_cache, "r", encoding="utf-8") as f:
@@ -43,6 +60,7 @@ def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
     ev_venue = {}
     ev_city = {}
     ven_city = {}
+    ev_ticket = {}
     for e in data.get("edges", []):
         rel = e.get("relation")
         fr = e.get("from")
@@ -53,6 +71,8 @@ def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
             ev_city[fr] = to
         elif rel == "locatedIn" and fr not in ven_city:
             ven_city[fr] = to
+        elif rel == "forEvent" and to not in ev_ticket:
+            ev_ticket[to] = nodes.get(fr, {})
 
     rows = []
     for nid, n in nodes.items():
@@ -70,7 +90,21 @@ def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
         cid = ev_city.get(nid) or ven_city.get(vid, "")
         city = (nodes.get(cid, {}).get("name") or "").strip()
         url = n.get("sourceUrl") or n.get("url") or ""
-        rows.append([title, venue, city, date_str, url, "thelist"])
+        lineup = n.get("lineup") or []
+        info = ("Line-up: " + ", ".join(lineup[:6])) if lineup else ""
+        st = n.get("status") or ""
+        to = ev_ticket.get(nid, {})
+        prijs = ""
+        if st == "sold-out":
+            prijs = "Uitverkocht"
+        elif st == "cancelled":
+            prijs = "Geannuleerd"
+        elif to.get("name"):
+            prijs = to["name"][:45]
+        elif st == "tickets":
+            prijs = "Tickets beschikbaar"
+        # [titel, podium, stad, datum, url, bron, info, prijs, foto]
+        rows.append([title, venue, city, date_str, url, "thelist", info, prijs, ""])
 
     return rows, data.get("observedAt", "")
 
@@ -88,8 +122,15 @@ def load_bluescafe() -> list:
             title = html.unescape((ev.get("title") or "").strip())
             date_str = (ev.get("start_date") or "")[:10]
             ev_url = ev.get("url") or "https://bluescafe.nl/agenda/"
+            desc_raw = ev.get("excerpt") or ev.get("description") or ""
+            info = html.unescape(re.sub(r"<[^>]+>", " ", desc_raw)).strip()
+            info = re.sub(r"\s+", " ", info)[:220]
+            prijs = (ev.get("cost") or "").strip()
+            img = ""
+            if isinstance(ev.get("image"), dict):
+                img = ev["image"].get("url") or ""
             if title and re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
-                rows.append([title, "Bluescafe", "Apeldoorn", date_str, ev_url, "bluescafe"])
+                rows.append([title, "Bluescafe", "Apeldoorn", date_str, ev_url, "bluescafe", info, prijs, img])
         if page >= int(d.get("total_pages", 1)):
             break
         page += 1
@@ -105,14 +146,35 @@ def load_podiuminfo_rss() -> list:
     for item in root.findall("./channel/item"):
         raw_title = (item.findtext("title") or "").strip()
         link = (item.findtext("link") or "").strip()
-        # Format: "08/12 : Artist - Venue, City"
         m = re.match(r"^(\d{2})/(\d{2})\s*:\s*(.+?)\s*-\s*([^,-]+?),\s*([^,]+)$", raw_title)
         if not m:
             continue
         dd, mm, title, venue, city = m.groups()
         yr = cur_year + (1 if int(mm) < cur_month - 1 else 0)
         date_str = f"{yr}-{mm}-{dd}"
-        rows.append([title.strip(), venue.strip(), city.strip(), date_str, link, "podiuminfo"])
+        rows.append([title.strip(), venue.strip(), city.strip(), date_str, link, "podiuminfo", "", "", ""])
+    return rows
+
+
+def load_uit_in_apeldoorn() -> list:
+    html_txt = fetch_text("https://uit.inapeldoorn.nl/agenda/", timeout=30)
+    now = datetime.now(timezone.utc)
+    ref_y, ref_m = now.year, now.month
+    items = re.findall(r'<a href="([^"]+)" class="calendar-list-item[^"]*">(.*?)</a>', html_txt, re.S)
+    rows = []
+    for url, body in items:
+        img_m = re.search(r'<img[^>]+src="([^"]+)"', body)
+        meta_m = re.search(r'<div class="list__meta">(.*?)</div>', body, re.S)
+        title_m = re.search(r'<div class="calendar-list-item__title">(.*?)</div>', body, re.S)
+        title_raw = re.sub(r"<span class=\"heading-label\">.*?</span>", "", title_m.group(1), flags=re.S) if title_m else ""
+        title = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", title_raw))).strip()
+        meta = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", meta_m.group(1)))).strip() if meta_m else ""
+        parts = [p.strip() for p in meta.split(",")]
+        venue = parts[-1] if len(parts) > 1 and parts[-1] else "Apeldoorn"
+        date_str = parse_nl_date(meta, ref_y, ref_m) or f"{ref_y:04d}-{ref_m:02d}-{now.day:02d}"
+        img = img_m.group(1) if img_m else ""
+        if title:
+            rows.append([title, venue, "Apeldoorn", date_str, url, "uitinapeldoorn", meta, "", img])
     return rows
 
 
@@ -129,6 +191,7 @@ def main():
     except Exception as e:
         print(f"⚠ The List Access fout: {e}")
 
+    bc_rows = []
     try:
         bc_rows = load_bluescafe()
         all_rows.extend(bc_rows)
@@ -145,7 +208,6 @@ def main():
     except Exception as e:
         print(f"⚠ Podiuminfo fout: {e}")
 
-    # Dedupliceer op (genormaliseerde titel, datum, podium)
     seen = set()
     deduped = []
     for r in all_rows:
@@ -159,18 +221,48 @@ def main():
     venues = {r[1] for r in deduped if r[1]}
     cities = {r[2] for r in deduped if r[2]}
 
+    now_iso = datetime.now(timezone.utc).isoformat()
     out = {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": now_iso,
         "events_count": len(deduped),
         "venues_count": len(venues),
         "cities_count": len(cities),
         "sources": sources_info,
         "events": deduped,
     }
-    with open(OUT_PATH, "w", encoding="utf-8") as f:
+    with open(CONCERTS_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    size_kb = os.path.getsize(OUT_PATH) / 1024
-    print(f"✅ {OUT_PATH}: {len(deduped)} events, {len(venues)} podia, {len(cities)} steden ({size_kb:.1f} KB)")
+    print(f"✅ {CONCERTS_PATH}: {len(deduped)} events ({os.path.getsize(CONCERTS_PATH)/1024:.1f} KB)")
+
+    # Apeldoorn cultuur (Uit in Apeldoorn + Bluescafe + Apeldoorn-events uit concerts.json)
+    ap_rows = []
+    try:
+        uit_rows = load_uit_in_apeldoorn()
+        ap_rows.extend(uit_rows)
+        print(f"✓ Uit in Apeldoorn: {len(uit_rows)} events")
+    except Exception as e:
+        print(f"⚠ Uit in Apeldoorn fout: {e}")
+
+    ap_rows.extend([r for r in deduped if r[2].lower() == "apeldoorn"])
+    ap_seen = set()
+    ap_deduped = []
+    for r in ap_rows:
+        key = (r[0].lower()[:35], r[3], r[1].lower()[:15])
+        if key in ap_seen:
+            continue
+        ap_seen.add(key)
+        ap_deduped.append(r)
+    ap_deduped.sort(key=lambda r: (r[3], r[1], r[0]))
+
+    ap_out = {
+        "updated_at": now_iso,
+        "events_count": len(ap_deduped),
+        "venues_count": len({r[1] for r in ap_deduped if r[1]}),
+        "events": ap_deduped,
+    }
+    with open(APELDOORN_PATH, "w", encoding="utf-8") as f:
+        json.dump(ap_out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"✅ {APELDOORN_PATH}: {len(ap_deduped)} events ({os.path.getsize(APELDOORN_PATH)/1024:.1f} KB)")
 
 
 if __name__ == "__main__":
