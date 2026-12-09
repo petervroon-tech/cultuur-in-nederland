@@ -309,7 +309,7 @@ def load_uit_in_apeldoorn() -> tuple[list, list]:
 def fetch_og_image(url: str) -> str:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=4) as resp:
             h = resp.read(65536).decode("utf-8", errors="replace")
             m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', h, re.I)
             if not m:
@@ -322,7 +322,7 @@ def fetch_og_image(url: str) -> str:
         return ""
 
 
-def enrich_event_photos(rows: list, max_new: int = 350) -> None:
+def enrich_event_photos(rows: list, max_new: int = 5000) -> None:
     cache = {}
     if os.path.exists(PHOTO_CACHE_PATH):
         try:
@@ -348,7 +348,7 @@ def enrich_event_photos(rows: list, max_new: int = 350) -> None:
             need.append(url)
 
     if need:
-        with ThreadPoolExecutor(max_workers=16) as ex:
+        with ThreadPoolExecutor(max_workers=32) as ex:
             results = list(ex.map(fetch_og_image, need))
         for u, img in zip(need, results):
             cache[u] = img
@@ -413,7 +413,7 @@ def main():
     print(f"✓ Uit in Apeldoorn: {len(uit_all)} events")
 
     deduped = dedupe_rows([r for r in all_rows if is_dutch_location(r[2])])
-    enrich_event_photos(deduped, max_new=350)
+    enrich_event_photos(deduped, max_new=5000)
     deduped.sort(key=lambda r: (r[3], r[2], r[1], r[0]))
     venues = {r[1] for r in deduped if r[1]}
     cities = {r[2] for r in deduped if r[2]}
