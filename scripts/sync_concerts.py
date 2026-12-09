@@ -17,11 +17,13 @@ import json
 import html
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONCERTS_PATH = os.path.join(BASE_DIR, "concerts.json")
 APELDOORN_PATH = os.path.join(BASE_DIR, "apeldoorn.json")
+PHOTO_CACHE_PATH = os.path.join(BASE_DIR, "scripts", "photo_cache.json")
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CultuurInNederland/1.3; +https://petervroon-tech.github.io/cultuur-in-nederland/)"}
 
@@ -304,6 +306,62 @@ def load_uit_in_apeldoorn() -> tuple[list, list]:
     return all_uit, music_uit
 
 
+def fetch_og_image(url: str) -> str:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            h = resp.read(65536).decode("utf-8", errors="replace")
+            m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', h, re.I)
+            if not m:
+                m = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', h, re.I)
+            img = html.unescape(m.group(1)).strip() if m else ""
+            if img.startswith("//"):
+                img = "https:" + img
+            return img if img.startswith("http") else ""
+    except Exception:
+        return ""
+
+
+def enrich_event_photos(rows: list, max_new: int = 350) -> None:
+    cache = {}
+    if os.path.exists(PHOTO_CACHE_PATH):
+        try:
+            with open(PHOTO_CACHE_PATH, "r", encoding="utf-8") as f:
+                cache = json.load(f)
+        except Exception:
+            cache = {}
+
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # Prioriteer komende events in Rotterdam en daarna overige komende Nederlandse events
+    need = []
+    seen_urls = set()
+    for r in sorted(rows, key=lambda x: (0 if x[2].lower() == "rotterdam" else 1, x[3])):
+        url = r[4]
+        if r[8] or r[3] < today_str or not url.startswith("http"):
+            continue
+        if url in cache:
+            if cache[url]:
+                r[8] = cache[url]
+            continue
+        if url not in seen_urls and len(need) < max_new:
+            seen_urls.add(url)
+            need.append(url)
+
+    if need:
+        with ThreadPoolExecutor(max_workers=16) as ex:
+            results = list(ex.map(fetch_og_image, need))
+        for u, img in zip(need, results):
+            cache[u] = img
+        with open(PHOTO_CACHE_PATH, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+
+    for r in rows:
+        if not r[8] and r[4] in cache and cache[r[4]]:
+            r[8] = cache[r[4]]
+    filled = sum(1 for r in rows if r[8])
+    print(f"✓ Eventfoto's verrijkt: {filled} events met foto (nieuw opgehaald: {len(need)})")
+
+
 def dedupe_rows(rows: list) -> list:
     seen = set()
     out = []
@@ -355,6 +413,7 @@ def main():
     print(f"✓ Uit in Apeldoorn: {len(uit_all)} events")
 
     deduped = dedupe_rows([r for r in all_rows if is_dutch_location(r[2])])
+    enrich_event_photos(deduped, max_new=350)
     deduped.sort(key=lambda r: (r[3], r[2], r[1], r[0]))
     venues = {r[1] for r in deduped if r[1]}
     cities = {r[2] for r in deduped if r[2]}
