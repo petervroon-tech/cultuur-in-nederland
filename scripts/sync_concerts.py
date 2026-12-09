@@ -33,6 +33,29 @@ NL_MONTHS = {
 }
 
 
+NON_NL_CITIES = {
+    "antwerpen", "brussel", "brussels", "gent", "genk", "leuven", "hasselt", "brugge",
+    "oostende", "kortrijk", "luik", "liège", "liege", "namen", "namur", "charleroi",
+    "mechelen", "maasmechelen", "aalst", "roeselare", "sint-niklaas", "turnhout",
+    "mons", "lokeren", "tienen", "waregem", "torhout", "ieper", "knokke", "blankenberge",
+    "dendermonde", "geel", "mol", "diest", "tongeren", "verviers", "arlon", "wavre",
+    "luxemburg", "luxembourg", "dudelange", "esch-sur-alzette", "differdange",
+    "keulen", "köln", "koln", "düsseldorf", "dusseldorf", "oberhausen", "berlijn",
+    "berlin", "hamburg", "münchen", "munich", "aken", "aachen", "münster", "munster",
+    "essen", "bochum", "dortmund", "gronau", "kleve", "kleef", "krefeld", "duisburg",
+    "mönchengladbach", "emmerich", "bremen", "hannover", "frankfurt", "stuttgart",
+}
+
+
+def is_dutch_location(city: str, country: str = "") -> bool:
+    if country and country.upper() != "NL":
+        return False
+    c = (city or "").strip().lower()
+    if c in NON_NL_CITIES:
+        return False
+    return True
+
+
 def fetch_json(url: str, timeout: int = 60):
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -89,9 +112,13 @@ def load_thelistaccess(local_cache: str = "") -> tuple[list, str]:
         if not title:
             continue
         vid = ev_venue.get(nid, "")
-        venue = (nodes.get(vid, {}).get("name") or "Onbekend podium").strip()
+        vnode = nodes.get(vid, {})
+        venue = (vnode.get("name") or "Onbekend podium").strip()
+        country = (vnode.get("address") or {}).get("addressCountry", "")
         cid = ev_city.get(nid) or ven_city.get(vid, "")
         city = (nodes.get(cid, {}).get("name") or "").strip()
+        if not is_dutch_location(city, country):
+            continue
         url = n.get("sourceUrl") or n.get("url") or ""
         lineup = n.get("lineup") or []
         info = ("Line-up: " + ", ".join(lineup[:6])) if lineup else ""
@@ -225,6 +252,8 @@ def load_podiuminfo_rss() -> list:
         if not m:
             continue
         dd, mm, title, venue, city = m.groups()
+        if not is_dutch_location(city):
+            continue
         yr = cur_year + (1 if int(mm) < cur_month - 1 else 0)
         rows.append([title.strip(), venue.strip(), city.strip(), f"{yr}-{mm}-{dd}", link, "podiuminfo", "", "", ""])
     return rows
@@ -325,7 +354,7 @@ def main():
     sources_info["uitinapeldoorn"] = {"count": len(uit_all)}
     print(f"✓ Uit in Apeldoorn: {len(uit_all)} events")
 
-    deduped = dedupe_rows(all_rows)
+    deduped = dedupe_rows([r for r in all_rows if is_dutch_location(r[2])])
     deduped.sort(key=lambda r: (r[3], r[2], r[1], r[0]))
     venues = {r[1] for r in deduped if r[1]}
     cities = {r[2] for r in deduped if r[2]}
