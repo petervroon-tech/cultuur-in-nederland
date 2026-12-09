@@ -308,12 +308,14 @@ def load_uit_in_apeldoorn() -> tuple[list, list]:
 
 def fetch_og_image(url: str) -> str:
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
         with urllib.request.urlopen(req, timeout=4) as resp:
-            h = resp.read(65536).decode("utf-8", errors="replace")
-            m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', h, re.I)
+            h = resp.read(160000).decode("utf-8", errors="replace")
+            m = re.search(r'<meta[^>]+property=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)["\']', h, re.I)
             if not m:
-                m = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', h, re.I)
+                m = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\'](?:og:image|twitter:image)["\']', h, re.I)
+            if not m:
+                m = re.search(r'"image"\s*:\s*"(https://www\.festivalinfo\.nl/img/artist/[^"]+)"', h)
             img = html.unescape(m.group(1)).strip() if m else ""
             if img.startswith("//"):
                 img = "https:" + img

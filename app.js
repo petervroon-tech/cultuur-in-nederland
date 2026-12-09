@@ -80,6 +80,7 @@ function openLightbox(src, title, credit) {
   const lb = document.getElementById('photoLightbox');
   const img = document.getElementById('lightboxImg');
   img.classList.remove('zoomed');
+  img.referrerPolicy = 'no-referrer';
   img.src = hiResUrl(src);
   img.alt = title || '';
   document.getElementById('lightboxCaption').textContent = `${title || ''}${credit ? ` · 📸 ${credit}` : ''} (tik op foto om te zoomen)`;
@@ -326,7 +327,7 @@ async function openDetail(idx) {
     const credit = r.foto ? (r.fotoCredit || r.src) : (wiki?.imgCredit || '');
     const parts = [];
     if (photo) {
-      parts.push(`<div class="info-hero-wrap" id="detailPhotoWrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" /><span class="zoom-hint">🔍 Vergroten</span>${credit ? `<div class="info-hero-credit">📸 Fotograaf / maker: ${esc(credit)}</div>` : ''}</div>`);
+      parts.push(`<div class="info-hero-wrap" id="detailPhotoWrap"><img class="detail-photo" src="${esc(photo)}" alt="${esc(r.titel)}" loading="lazy" referrerpolicy="no-referrer" /><span class="zoom-hint">🔍 Vergroten</span>${credit ? `<div class="info-hero-credit">📸 Fotograaf / maker: ${esc(credit)}</div>` : ''}</div>`);
     }
     parts.push(`<div class="info-tiles">
       <div class="info-tile teal"><div class="info-tile-lbl">📅 Periode</div><div class="info-tile-val">${esc(per)}</div></div>
@@ -435,7 +436,7 @@ function render() {
       r.isArtwork = true;
       r.fotoCredit = 'Eigen beeld · Cultuur in Nederland';
     }
-    const mediaInner = `<img src="${r.foto}" alt="${esc(r.titel)}" loading="lazy" />`;
+    const mediaInner = `<img src="${r.foto}" alt="${esc(r.titel)}" loading="lazy" referrerpolicy="no-referrer" />`;
     const stLbl = r.st === 'lopend' && isLiveTab ? 'vandaag' : r.st;
     const price = r.prijs ? `<span class="price-pill">${esc(r.prijs)}</span>` : '';
     const vFact = window.CULTUUR_DATA.venueFacts?.[r.inst] || '';
@@ -513,6 +514,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('q').addEventListener('input', e => {
     q = e.target.value.trim().toLowerCase(); limit = 80; render();
   });
+
+  document.getElementById('list').addEventListener('error', e => {
+    const img = e.target;
+    if (img.tagName !== 'IMG' || img.dataset.fb) return;
+    img.dataset.fb = '1';
+    const card = img.closest('article.item[data-idx]');
+    const r = card ? currentShown[Number(card.dataset.idx)] : null;
+    if (r) {
+      img.src = makeUniqueArtwork(r);
+      const cr = card.querySelector('.photo-credit');
+      if (cr) cr.textContent = '📸 Eigen beeld · Cultuur in Nederland';
+    }
+  }, true);
 
   document.getElementById('list').addEventListener('click', e => {
     const el = e.target.closest('[data-idx]');
