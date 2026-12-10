@@ -22,6 +22,7 @@ let q = '';
 let limit = 80;
 let liveConcerts = null;
 let liveApeldoorn = null;
+let liveMusea = null;
 let currentShown = [];
 let activeDetailIdx = -1;
 
@@ -109,22 +110,26 @@ const SRC_LABEL = {
 async function loadLiveFeeds(checkUpstream = false) {
   const info = document.getElementById('liveInfo');
   try {
-    const [cRes, aRes] = await Promise.all([
+    const [mRes, cRes, aRes] = await Promise.all([
+      fetch(`./musea.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./concerts.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./apeldoorn.json?t=${Date.now()}`, { cache: 'no-store' }),
     ]);
+    if (mRes.ok) {
+      liveMusea = await mRes.json();
+    }
     if (cRes.ok) {
       liveConcerts = await cRes.json();
-      populateCities();
     }
     if (aRes.ok) {
       liveApeldoorn = await aRes.json();
     }
+    populateCities();
     updateLiveBanner(checkUpstream);
   } catch (e) {
     if (info) info.textContent = 'Kon live data niet laden.';
   }
-  if (sector === 'muziek' || sector === 'apeldoorn') render();
+  render();
 }
 
 async function updateLiveBanner(checkUpstream = false) {
@@ -150,16 +155,23 @@ async function updateLiveBanner(checkUpstream = false) {
 
 function populateCities() {
   const sel = document.getElementById('citySelect');
-  if (!sel || !liveConcerts) return;
-  const cities = [...new Set(liveConcerts.events.map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
-  sel.innerHTML = '<option value="alle">Alle steden</option>' + cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  sel.value = cityF;
+  if (!sel) return;
+  let cities = [];
+  if (sector === 'musea') {
+    const mCities = (liveMusea?.museums || []).map(r => r[1]).filter(Boolean);
+    const cCities = Object.values(window.CULTUUR_DATA.museumMeta || {}).map(m => m.city).filter(Boolean);
+    cities = [...new Set([...mCities, ...cCities])].sort((a, b) => a.localeCompare(b, 'nl'));
+  } else if (liveConcerts) {
+    cities = [...new Set(liveConcerts.events.map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
+  }
+  sel.innerHTML = '<option value="alle">Alle steden / plaatsen</option>' + cities.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = cities.includes(cityF) ? cityF : 'alle';
 }
 
 function getRows() {
   if (sector === 'musea') {
     const meta = window.CULTUUR_DATA.museumMeta || {};
-    return window.CULTUUR_DATA.sectors.musea.map(([inst, titel, s, e, z, info]) => {
+    const curated = window.CULTUUR_DATA.sectors.musea.map(([inst, titel, s, e, z, info]) => {
       const m = meta[inst] || {};
       return {
         inst,
@@ -177,6 +189,25 @@ function getRows() {
         st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
       };
     });
+    const curatedNames = new Set(curated.map(x => x.inst.toLowerCase()));
+    const extra = (liveMusea?.museums || [])
+      .filter(([naam]) => !curatedNames.has(naam.toLowerCase()))
+      .map(([naam, stad, prov, info, foto, url]) => ({
+        inst: naam,
+        city: stad || prov || 'Nederland',
+        titel: `Vaste collectie & programma — ${naam}`,
+        s: `${CURRENT_YEAR}-01-01`,
+        e: `${Number(CURRENT_YEAR) + 1}-12-31`,
+        url: url || '',
+        src: prov || 'Nederland',
+        srcKey: 'musea',
+        info: info || `Museum in ${stad || prov || 'Nederland'}.`,
+        prijs: 'Zie museumwebsite / Museumkaart',
+        foto: foto || '',
+        fotoCredit: foto ? 'Wikimedia Commons / Wikipedia' : '',
+        st: 'lopend',
+      }));
+    return [...curated, ...extra];
   }
   const sourceArr = sector === 'apeldoorn'
     ? (liveApeldoorn?.events || [])
@@ -334,7 +365,7 @@ async function openDetail(idx) {
       <div class="info-tile gold"><div class="info-tile-lbl">🎟️ Entree &amp; Tickets</div><div class="info-tile-val">${esc(r.prijs || 'Zie officiële website')}</div></div>
     </div>`);
     if (r.expos && r.expos.length) {
-      parts.push(`<div class="expo-list">${r.expos.map(x => `<div class="expo-card"><div class="expo-card-title">${esc(x.titel)}</div><span class="expo-card-date">📅 ${esc(x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`)}</span><p class="expo-card-desc">${esc(x.info)}</p></div>`).join('')}</div>`);
+      parts.push(`<div class="expo-list" id="expoList">${r.expos.map((x, ei) => `<div class="expo-card" data-ei="${ei}">${x.expoFoto ? `<img class="expo-thumb" src="${esc(x.expoFoto)}" alt="${esc(x.titel)}" loading="lazy" referrerpolicy="no-referrer" />` : ''}<div class="expo-card-title">${esc(x.titel)}</div><span class="expo-card-date">📅 ${esc(x.s === x.e ? fmt(x.s) : `${fmt(x.s)} – ${fmt(x.e)}`)}</span><p class="expo-card-desc">${esc(x.info)}</p></div>`).join('')}</div>`);
     } else if (r.info) {
       parts.push(`<div class="expo-card"><div class="expo-card-title">✨ Over dit programma</div><p class="expo-card-desc">${esc(r.info)}</p></div>`);
     }
@@ -357,12 +388,20 @@ async function openDetail(idx) {
   document.getElementById('detailModal').classList.add('open');
 
   const wiki = (await fetchWikiSummary(r.titel)) || (await fetchWikiSummary(r.inst));
+  if (r.expos && r.expos.length) {
+    for (const x of r.expos.slice(0, 6)) {
+      if (!x.expoFoto) {
+        const xw = await fetchWikiSummary(x.titel);
+        if (xw?.img && xw.img !== r.foto) x.expoFoto = xw.img;
+      }
+    }
+  }
   if (document.getElementById('detailModal').classList.contains('open')) {
     if (wiki) {
       renderBody(wiki);
     } else {
-      const slot = document.getElementById('wikiSlot');
-      if (slot) slot.remove();
+      document.getElementById('wikiSlot')?.remove();
+      if (r.expos && r.expos.some(x => x.expoFoto)) renderBody(null);
     }
   }
 }
@@ -371,7 +410,7 @@ function render() {
   document.body.dataset.sector = sector;
   const isLiveTab = sector === 'muziek' || sector === 'apeldoorn';
   document.getElementById('liveBar').classList.toggle('hidden', !isLiveTab);
-  document.getElementById('citySelect').classList.toggle('hidden', sector !== 'muziek');
+  document.getElementById('citySelect').classList.toggle('hidden', sector === 'apeldoorn');
   if (isLiveTab) updateLiveBanner(false);
 
   const sf = document.getElementById('statusFilters');
@@ -382,7 +421,7 @@ function render() {
 
   let rows = allRows;
   if (yearF !== 'alle') rows = rows.filter(r => r.s.slice(0, 4) === yearF || (r.e && r.e.slice(0, 4) === yearF));
-  if (sector === 'muziek' && cityF !== 'alle') rows = rows.filter(r => r.city === cityF);
+  if (sector !== 'apeldoorn' && cityF !== 'alle') rows = rows.filter(r => r.city === cityF);
   if (q) rows = rows.filter(r => `${r.titel} ${r.inst} ${r.city} ${r.info}`.toLowerCase().includes(q));
 
   rows.sort((a, b) => (showPast ? b.s.localeCompare(a.s) : a.s.localeCompare(b.s)));
@@ -477,7 +516,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('.tab'); if (!b) return;
     sector = b.dataset.sector;
     yearF = 'alle';
+    cityF = 'alle';
     limit = 80;
+    populateCities();
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
     render();
   });
