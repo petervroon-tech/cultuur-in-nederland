@@ -23,6 +23,7 @@ let limit = 80;
 let liveConcerts = null;
 let liveApeldoorn = null;
 let liveMusea = null;
+let liveMuseaExpos = null;
 let currentShown = [];
 let activeDetailIdx = -1;
 
@@ -110,13 +111,17 @@ const SRC_LABEL = {
 async function loadLiveFeeds(checkUpstream = false) {
   const info = document.getElementById('liveInfo');
   try {
-    const [mRes, cRes, aRes] = await Promise.all([
+    const [mRes, meRes, cRes, aRes] = await Promise.all([
       fetch(`./musea.json?t=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`./musea_expos.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./concerts.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./apeldoorn.json?t=${Date.now()}`, { cache: 'no-store' }),
     ]);
     if (mRes.ok) {
       liveMusea = await mRes.json();
+    }
+    if (meRes.ok) {
+      liveMuseaExpos = await meRes.json();
     }
     if (cRes.ok) {
       liveConcerts = await cRes.json();
@@ -190,23 +195,49 @@ function getRows() {
       };
     });
     const curatedNames = new Set(curated.map(x => x.inst.toLowerCase()));
-    const extra = (liveMusea?.museums || [])
-      .filter(([naam]) => !curatedNames.has(naam.toLowerCase()))
-      .map(([naam, stad, prov, info, foto, url]) => ({
-        inst: naam,
-        city: stad || prov || 'Nederland',
-        titel: `Vaste collectie & programma — ${naam}`,
-        s: `${CURRENT_YEAR}-01-01`,
-        e: `${Number(CURRENT_YEAR) + 1}-12-31`,
-        url: url || '',
-        src: prov || 'Nederland',
-        srcKey: 'musea',
-        info: info || `Museum in ${stad || prov || 'Nederland'}.`,
-        prijs: 'Zie museumwebsite / Museumkaart',
-        foto: foto || '',
-        fotoCredit: foto ? 'Wikimedia Commons / Wikipedia' : '',
-        st: 'lopend',
-      }));
+    const extra = [];
+    for (const [naam, stad, prov, info, foto, url] of (liveMusea?.museums || [])) {
+      if (curatedNames.has(naam.toLowerCase())) continue;
+      const exps = liveMuseaExpos?.[naam];
+      if (exps && exps.length) {
+        for (const [etitel, es, ee, edesc, eurl, efoto] of exps) {
+          const s = es || `${CURRENT_YEAR}-01-01`;
+          const e = ee || `${Number(CURRENT_YEAR) + 1}-12-31`;
+          extra.push({
+            inst: naam,
+            city: stad || prov || 'Nederland',
+            titel: etitel,
+            s,
+            e,
+            url: eurl || url || '',
+            src: prov || 'Nederland',
+            srcKey: 'musea',
+            info: edesc || info || `Tentoonstelling bij ${naam}.`,
+            prijs: 'Zie museumwebsite / Museumkaart',
+            foto: foto || efoto || '',
+            expoFoto: efoto || '',
+            fotoCredit: foto ? 'Wikimedia Commons / Wikipedia' : naam,
+            st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
+          });
+        }
+      } else {
+        extra.push({
+          inst: naam,
+          city: stad || prov || 'Nederland',
+          titel: `Vaste collectie & actuele exposities — ${naam}`,
+          s: `${CURRENT_YEAR}-01-01`,
+          e: `${Number(CURRENT_YEAR) + 1}-12-31`,
+          url: url || '',
+          src: prov || 'Nederland',
+          srcKey: 'musea',
+          info: info || `Museum in ${stad || prov || 'Nederland'}.`,
+          prijs: 'Zie museumwebsite / Museumkaart',
+          foto: foto || '',
+          fotoCredit: foto ? 'Wikimedia Commons / Wikipedia' : '',
+          st: 'lopend',
+        });
+      }
+    }
     return [...curated, ...extra];
   }
   const sourceArr = sector === 'apeldoorn'

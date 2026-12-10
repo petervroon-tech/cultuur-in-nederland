@@ -105,7 +105,7 @@ def update_version(ci_mode=False, sha="", build_num=""):
 
 
 def verify_assets():
-    required = ["index.html", "app.js", "data.js", "musea.json", "concerts.json", "apeldoorn.json", "style.css", "version.json", "AGENTS.md"]
+    required = ["index.html", "app.js", "data.js", "musea.json", "musea_expos.json", "concerts.json", "apeldoorn.json", "style.css", "version.json", "AGENTS.md"]
     base = os.path.dirname(__file__)
     missing = False
     for req in required:

@@ -33,6 +33,7 @@ jobs:
       - name: 🎵 Live cultuurdata ophalen (musea, concerten & Apeldoorn)
         run: |
           python3 scripts/sync_musea.py || true
+          python3 scripts/sync_musea_expos.py || true
           python3 scripts/sync_concerts.py || true
 
       - name: 🔨 Bouw release & update version.json
