@@ -152,6 +152,42 @@ def main():
         ])
 
     rows.sort(key=lambda x: x[0].lower())
+    seen_titles = {r[0].lower()[:35] for r in rows}
+
+    # Voeg ook eenmalige festivals & gebeurtenissen toe uit concerts.json en apeldoorn.json (met echte foto)
+    ev_pat = re.compile(
+        r"\b(festival|festijn|editie|open air|weekender|koningsdag|bevrijdings|jubileum|anniversary|gala|nacht van|lichtjes|markt|fair|corso|carnaval|vierdaagse|pride|sail|herdenking|jaarwisseling|oudejaars|nieuwjaars|kerst)\b",
+        re.I,
+    )
+    for fname in ("concerts.json", "apeldoorn.json"):
+        fpath = os.path.join(BASE_DIR, fname)
+        if not os.path.exists(fpath):
+            continue
+        try:
+            evs = json.load(open(fpath, encoding="utf-8")).get("events", [])
+            for r in evs:
+                # [titel, podium, stad, datum, url, bron, info, prijs, foto]
+                titel, podium, stad, datum, url, bron, info, prijs, foto = r
+                if not foto or not (ev_pat.search(titel) or ev_pat.search(podium)):
+                    continue
+                k = titel.lower()[:35]
+                if k in seen_titles:
+                    continue
+                seen_titles.add(k)
+                rows.append([
+                    titel,
+                    podium,
+                    stad or "Nederland",
+                    datum,
+                    datum,
+                    info or f"Eenmalig festival of evenement bij {podium} ({stad}).",
+                    foto,
+                    bron,
+                    url,
+                ])
+        except Exception as e:
+            print(f"⚠ {fname} fout: {e}")
+
     out = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "count": len(rows),
@@ -159,7 +195,7 @@ def main():
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"✅ {OUT_PATH}: {len(rows)} lokale & jaarlijkse evenementen (100% met echte foto, {os.path.getsize(OUT_PATH)/1024:.1f} KB)")
+    print(f"✅ {OUT_PATH}: {len(rows)} lokale, eenmalige & jaarlijkse evenementen (100% met echte foto, {os.path.getsize(OUT_PATH)/1024:.1f} KB)")
 
 
 if __name__ == "__main__":
