@@ -166,6 +166,8 @@ function populateCities() {
     const mCities = (liveMusea?.museums || []).map(r => r[1]).filter(Boolean);
     const cCities = Object.values(window.CULTUUR_DATA.museumMeta || {}).map(m => m.city).filter(Boolean);
     cities = [...new Set([...mCities, ...cCities])].sort((a, b) => a.localeCompare(b, 'nl'));
+  } else if (sector === 'regio') {
+    cities = [...new Set((window.CULTUUR_DATA.sectors.regio || []).map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
   } else if (liveConcerts) {
     cities = [...new Set(liveConcerts.events.map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
   }
@@ -239,6 +241,23 @@ function getRows() {
       }
     }
     return [...curated, ...extra];
+  }
+  if (sector === 'regio') {
+    return (window.CULTUUR_DATA.sectors.regio || []).map(([titel, inst, city, s, e, z, info, prijs, url, foto, credit]) => ({
+      inst,
+      city,
+      titel,
+      s,
+      e,
+      url: url || '',
+      src: city || 'Regio & tradities',
+      srcKey: 'regio',
+      info: info || '',
+      prijs: prijs || '',
+      foto: foto || '',
+      fotoCredit: credit || '',
+      st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
+    }));
   }
   const sourceArr = sector === 'apeldoorn'
     ? (liveApeldoorn?.events || [])
@@ -495,7 +514,7 @@ function render() {
       ? (r.city || 'Nederland')
       : (r.city ? `${esc(r.inst)} · ${esc(r.city)}` : esc(r.inst));
     const isFilm = r.srcKey === 'gigantfilm';
-    const grad = isFilm ? 'g-film' : (sector === 'musea' ? 'g-musea' : (sector === 'apeldoorn' ? 'g-apeldoorn' : 'g-muziek'));
+    const grad = isFilm ? 'g-film' : (sector === 'musea' ? 'g-musea' : (sector === 'apeldoorn' ? 'g-apeldoorn' : (sector === 'regio' ? 'g-regio' : 'g-muziek')));
 
     // Garandeer dat elke foto maar 1 keer voorkomt; maak anders een uniek eigen beeld
     if (r.foto && !usedPhotos.has(r.foto)) {
@@ -640,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { passive: true });
 
   // Swipe links/rechts op hoofdpagina tussen sectoren (Musea <-> Muziek <-> Apeldoorn)
-  const sectorOrder = ['musea', 'muziek', 'apeldoorn'];
+  const sectorOrder = ['musea', 'muziek', 'apeldoorn', 'regio'];
   const mainEl = document.getElementById('programma');
   let mTouchX = 0, mTouchY = 0;
   mainEl.addEventListener('touchstart', e => {

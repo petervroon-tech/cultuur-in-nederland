@@ -524,3 +524,10 @@ body[data-sector="apeldoorn"] .tab.active { background: linear-gradient(135deg, 
   width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px;
   margin-bottom: 8px; display: block; border: 1px solid rgba(255, 255, 255, .1);
 }
+
+body[data-sector="regio"] {
+  background: radial-gradient(circle at top right, rgba(249, 115, 22, .18), transparent 48%),
+              radial-gradient(circle at bottom left, rgba(16, 185, 129, .12), transparent 45%), var(--bg);
+}
+body[data-sector="regio"] .tab.active { background: linear-gradient(135deg, #f97316, #fbbf24); color: #1e1b4b; border-color: #f97316; }
+.card-media.g-regio { background: linear-gradient(135deg, #7c2d12, #ea580c 55%, #fbbf24); }
