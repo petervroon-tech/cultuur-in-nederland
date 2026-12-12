@@ -24,6 +24,7 @@ let liveConcerts = null;
 let liveApeldoorn = null;
 let liveMusea = null;
 let liveMuseaExpos = null;
+let liveRegio = null;
 let currentShown = [];
 let activeDetailIdx = -1;
 
@@ -111,9 +112,10 @@ const SRC_LABEL = {
 async function loadLiveFeeds(checkUpstream = false) {
   const info = document.getElementById('liveInfo');
   try {
-    const [mRes, meRes, cRes, aRes] = await Promise.all([
+    const [mRes, meRes, rRes, cRes, aRes] = await Promise.all([
       fetch(`./musea.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./musea_expos.json?t=${Date.now()}`, { cache: 'no-store' }),
+      fetch(`./regio.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./concerts.json?t=${Date.now()}`, { cache: 'no-store' }),
       fetch(`./apeldoorn.json?t=${Date.now()}`, { cache: 'no-store' }),
     ]);
@@ -122,6 +124,9 @@ async function loadLiveFeeds(checkUpstream = false) {
     }
     if (meRes.ok) {
       liveMuseaExpos = await meRes.json();
+    }
+    if (rRes.ok) {
+      liveRegio = await rRes.json();
     }
     if (cRes.ok) {
       liveConcerts = await cRes.json();
@@ -167,7 +172,9 @@ function populateCities() {
     const cCities = Object.values(window.CULTUUR_DATA.museumMeta || {}).map(m => m.city).filter(Boolean);
     cities = [...new Set([...mCities, ...cCities])].sort((a, b) => a.localeCompare(b, 'nl'));
   } else if (sector === 'regio') {
-    cities = [...new Set((window.CULTUUR_DATA.sectors.regio || []).map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
+    const r1 = (window.CULTUUR_DATA.sectors.regio || []).map(r => r[2]);
+    const r2 = (liveRegio?.events || []).map(r => r[2]);
+    cities = [...new Set([...r1, ...r2].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
   } else if (liveConcerts) {
     cities = [...new Set(liveConcerts.events.map(r => r[2]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
   }
@@ -243,7 +250,7 @@ function getRows() {
     return [...curated, ...extra];
   }
   if (sector === 'regio') {
-    return (window.CULTUUR_DATA.sectors.regio || []).map(([titel, inst, city, s, e, z, info, prijs, url, foto, credit]) => ({
+    const curated = (window.CULTUUR_DATA.sectors.regio || []).map(([titel, inst, city, s, e, z, info, prijs, url, foto, credit]) => ({
       inst,
       city,
       titel,
@@ -258,6 +265,25 @@ function getRows() {
       fotoCredit: credit || '',
       st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
     }));
+    const seen = new Set(curated.map(x => x.titel.toLowerCase().slice(0, 22)));
+    const extra = (liveRegio?.events || [])
+      .filter(([titel]) => !seen.has(titel.toLowerCase().slice(0, 22)))
+      .map(([titel, inst, city, s, e, info, foto, credit, url]) => ({
+        inst,
+        city,
+        titel,
+        s,
+        e,
+        url: url || '',
+        src: 'Jaarlijks / Erfgoed',
+        srcKey: 'regio',
+        info: info || '',
+        prijs: 'Zie officiële informatie',
+        foto: foto || '',
+        fotoCredit: credit || 'Wikimedia Commons / Wikipedia',
+        st: e < TODAY ? 'verleden' : (s > TODAY ? 'komend' : 'lopend'),
+      }));
+    return [...curated, ...extra];
   }
   const sourceArr = sector === 'apeldoorn'
     ? (liveApeldoorn?.events || [])
