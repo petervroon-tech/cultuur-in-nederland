@@ -531,3 +531,10 @@ body[data-sector="regio"] {
 }
 body[data-sector="regio"] .tab.active { background: linear-gradient(135deg, #f97316, #fbbf24); color: #1e1b4b; border-color: #f97316; }
 .card-media.g-regio { background: linear-gradient(135deg, #7c2d12, #ea580c 55%, #fbbf24); }
+
+.help-meta { font-size: .78rem; color: var(--cyan); font-weight: 700; margin-top: 6px; }
+.help-sub { font-size: .88rem; font-weight: 800; color: var(--yellow); margin-top: 10px; }
+.changelog-list {
+  margin: 6px 0 0 18px; display: flex; flex-direction: column; gap: 5px;
+  font-size: .82rem; color: #e2e8f0; line-height: 1.4;
+}

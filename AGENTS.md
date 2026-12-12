@@ -65,8 +65,8 @@ jobs:
 ## 2. Release & Integriteit Standaard (`build.py` & `version.json`)
 Elk project bevat standaard een `build.py` compiler en een `version.json` metadata-bestand:
 - `build.py` valideert of alle vereiste bestanden (zoals `index.html`, `app.js`, `style.css`, documentatie) bestaan en niet leeg zijn.
-- `version.json` houdt versienummer (`version`), buildnummer (`build`), git commit hash (`git_hash`), tijdstempel (`timestamp`) en feature changelog (`features`) actueel.
-- De Help/Info-modal in de app toont altijd de actuele versie en build met een `✓ Altijd Actueel` badge.
+- `version.json` houdt versienummer (`version`), buildnummer (`build`), git commit hash (`git_hash`), tijdstempel (`timestamp`) en feature changelog (`features` / recente versiewijzigingen) actueel.
+- De Help/Info-modal in de app toont altijd de actuele versie, build, bijwerkdatum én de zichtbare lijst met **versiewijzigingen (`features`)** met een `✓ Altijd Actueel` badge.
 
 ## 3. Alleen Online via GitHub Standaard
 - **Nooit lokaal achterblijven:** Alle aanpassingen worden direct vastgelegd in Git en gepusht naar `origin main` op GitHub (`https://github.com/petervroon-tech/<repo>`).

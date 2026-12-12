@@ -5,8 +5,17 @@ async function loadVersion() {
       const data = await res.json();
       const badge = document.getElementById('versionBadge');
       const helpBadge = document.getElementById('helpVersionBadge');
+      const helpMeta = document.getElementById('helpBuildMeta');
+      const helpLog = document.getElementById('helpChangelog');
       if (badge) badge.textContent = `v${data.version} (#${data.build})`;
       if (helpBadge) helpBadge.textContent = `v${data.version} Build ${data.build}`;
+      if (helpMeta) {
+        const dt = data.timestamp ? new Date(data.timestamp).toLocaleString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        helpMeta.textContent = `Build #${data.build} · Commit ${data.git_hash || '-'} · Bijgewerkt ${dt}`;
+      }
+      if (helpLog && Array.isArray(data.features)) {
+        helpLog.innerHTML = data.features.map(f => `<li>${esc(f)}</li>`).join('');
+      }
     }
   } catch (e) {}
 }

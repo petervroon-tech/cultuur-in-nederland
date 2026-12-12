@@ -31,6 +31,28 @@ def get_git_hash() -> str:
         return "online"
 
 
+def get_recent_changes(limit: int = 8) -> list[str]:
+    try:
+        res = subprocess.run(
+            ["git", "log", f"-n{limit}", "--pretty=format:%s"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=True,
+        )
+        lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip() and not ln.startswith("Revert ")]
+        if lines:
+            return lines
+    except Exception:
+        pass
+    return [
+        "2-stage GitHub Actions CI/CD pipeline naar GitHub Pages.",
+        "Donkere glassmorphism UI met afgeronde pil-badges en neon accenten.",
+        "Mobile-first touch respons, safe-area insets en vloeiende scroll.",
+        "Ingebouwde Help/Info-modal met actuele versie, versiewijzigingen en ✓ Altijd Actueel badge.",
+    ]
+
+
 def sync_app_files(version: str, build_num: int):
     base = os.path.dirname(__file__)
     index_path = os.path.join(base, "index.html")
@@ -89,12 +111,7 @@ def update_version(ci_mode=False, sha="", build_num=""):
 
     data["git_hash"] = sha[:7] if sha else get_git_hash()
     data["timestamp"] = datetime.now(timezone.utc).isoformat()
-    data["features"] = [
-        "2-stage GitHub Actions CI/CD pipeline naar GitHub Pages.",
-        "Donkere glassmorphism UI met afgeronde pil-badges en neon accenten.",
-        "Mobile-first touch respons, safe-area insets en vloeiende scroll.",
-        "Ingebouwde Help/Info-modal met actuele versie en ✓ Altijd Actueel badge."
-    ]
+    data["features"] = get_recent_changes(8)
 
     with open(version_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)

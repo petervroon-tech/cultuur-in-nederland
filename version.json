@@ -2,12 +2,16 @@
   "app_name": "Cultuur in Nederland",
   "version": "1.0.0",
   "build": 1,
-  "timestamp": "2026-12-12T10:28:05.640351+00:00",
-  "git_hash": "a6f4684",
+  "timestamp": "2026-12-12T10:35:38.267863+00:00",
+  "git_hash": "4130ec8",
   "features": [
-    "2-stage GitHub Actions CI/CD pipeline naar GitHub Pages.",
-    "Donkere glassmorphism UI met afgeronde pil-badges en neon accenten.",
-    "Mobile-first touch respons, safe-area insets en vloeiende scroll.",
-    "Ingebouwde Help/Info-modal met actuele versie en ✓ Altijd Actueel badge."
+    "feat: eenmalige festivals en gebeurtenissen toegevoegd aan Regio & tradities (250+ events met foto)",
+    "feat: alle lokale, regionale & jaarlijks terugkerende Nederlandse evenementen (regio.json)",
+    "feat: originele foto's + fotograafvermelding voor alle regio- en eilandtradities",
+    "feat: nieuwe categorie Regio & tradities (Sallandse Lichtjesroute, Sunneklaas, Oerol, Dickens, enz.)",
+    "feat: automatische tentoonstellingen van overige museumwebsites (musea_expos.json)",
+    "feat: 45+ actuele tentoonstellingen (2026-2028) voor 16 extra grote Nederlandse musea",
+    "feat: alle 476+ Nederlandse musea 100% met echte foto (geen eigen gegenereerde beelden)",
+    "feat: alle 589 Nederlandse musea uit alle 12 provincies met info, foto's & tentoonstellingsfoto's"
   ]
 }
